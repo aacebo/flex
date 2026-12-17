@@ -1,0 +1,26 @@
+[build]
+jobs = -1
+warnings = "deny"
+incremental = true
+
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "vendor"
+
+[doc]
+rustdocflags = ["-D", "warnings"]
+
+[env]
+RUST_BACKTRACE = "1"
+NIM_ERROR_COLOR = "true"
+
+[net]
+retry = 3
+
+[alias]
+lint = "clippy --workspace --all-features --all-targets -- -D warnings"
+
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-cpu=native"]
