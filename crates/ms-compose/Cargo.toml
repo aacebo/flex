@@ -13,3 +13,5 @@ workspace = true
 
 [dependencies]
 serde = { workspace = true, features = ["derive"] }
+indexmap = { version = "2", features = ["serde"] }
+minijinja = { version = "3", features = ["serde", "json"] }
