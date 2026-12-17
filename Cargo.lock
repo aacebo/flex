@@ -1128,12 +1128,12 @@ dependencies = [
  "clap",
  "config",
  "ms-agents",
- "ms-schema",
+ "ms-compose",
  "tokio",
 ]
 
 [[package]]
-name = "ms-schema"
+name = "ms-compose"
 version = "0.0.0"
 dependencies = [
  "serde",

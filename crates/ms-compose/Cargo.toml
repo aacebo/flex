@@ -1,5 +1,5 @@
 [package]
-name = "ms-schema"
+name = "ms-compose"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

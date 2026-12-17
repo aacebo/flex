@@ -1,13 +1,7 @@
-mod env;
-mod resources;
-mod var;
-
-pub use env::*;
-pub use resources::*;
-pub use var::*;
+use crate::{Env, Resource, Var};
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct Schema {
+pub struct Project {
     pub name: String,
 
     #[serde(skip_serializing_if = "Option::is_none")]

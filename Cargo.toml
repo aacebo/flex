@@ -57,7 +57,7 @@ path = "src/main.rs"
 
 [dependencies]
 agents = { package = "ms-agents", path = "crates/ms-agents" }
-schema = { package = "ms-schema", path = "crates/ms-schema" }
+compose = { package = "ms-compose", path = "crates/ms-compose" }
 
 clap = { version = "4", features = ["derive"] }
 config = { version = "0.15" }
