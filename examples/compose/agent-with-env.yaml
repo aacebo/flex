@@ -1,0 +1,33 @@
+name: echo-agent
+
+env:
+  - env.dev
+  - env.staging
+  - env.prod
+  - path: .env
+    required: true
+
+vars:
+  bot_endpoint:
+    type: string
+    format: uri
+    required: true
+
+resources:
+  blueprint:
+    type: entra/agent-identity-blueprint
+
+  identity:
+    type: entra/agent-identity
+    blueprint: ${blueprint.clientId}
+
+  user:
+    type: entra/agent-user
+    identity: ${identity.id}
+    userPrincipalName: support@contoso.com
+    mailNickname: support
+
+  endpoint:
+    type: a365/messaging-endpoint
+    blueprint: ${blueprint.clientId}
+    url: ${vars.bot_endpoint}

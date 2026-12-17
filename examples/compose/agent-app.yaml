@@ -1,0 +1,23 @@
+name: echo-agent
+
+resources:
+  blueprint:
+    type: entra/agent-identity-blueprint
+
+  identity:
+    type: entra/agent-identity
+    blueprint: ${blueprint.clientId}
+
+  endpoint:
+    type: a365/messaging-endpoint
+    blueprint: ${blueprint.clientId}
+    url: ${env.BOT_ENDPOINT}
+
+  registration:
+    type: a365/agent-registration
+    blueprint: ${blueprint.clientId}
+    identity: ${identity.id}
+
+  app:
+    type: teams/application
+    manifest: ./manifest.json

@@ -1,0 +1,15 @@
+name: echo-agent
+
+resources:
+  identity:
+    type: entra/application
+
+  bot:
+    type: teams/bot
+    identity: ${identity.clientId}
+    endpoint: ${env.BOT_ENDPOINT}
+
+  app:
+    type: teams/application
+    manifest: ./manifest.json
+    bot: ${bot.id}
