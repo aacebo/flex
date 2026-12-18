@@ -1,5 +1,3 @@
-use compose::Runtime;
-
 use crate::error;
 
 #[derive(Debug, clap::Args)]
@@ -21,10 +19,10 @@ pub async fn run(args: Args) -> Result<(), clap::Error> {
         }
     }
 
-    let runtime = Runtime::load(path)
+    let project = compose::load(path)
         .await
         .map_err(|err| error(clap::error::ErrorKind::ValueValidation, err))?;
 
-    println!("{:#?}", runtime.project());
+    println!("{:#?}", project);
     Ok(())
 }
