@@ -1,4 +1,4 @@
-pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
+pub async fn run() -> Result<(), clap::Error> {
     println!("list agents");
     Ok(())
 }

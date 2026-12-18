@@ -7,7 +7,7 @@ pub enum Command {
     List,
 }
 
-pub async fn run(cmd: Command) -> Result<(), Box<dyn std::error::Error>> {
+pub async fn run(cmd: Command) -> Result<(), clap::Error> {
     match cmd {
         Command::List => list::run().await,
     }

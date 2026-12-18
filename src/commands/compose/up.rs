@@ -1,12 +1,14 @@
 use compose::Runtime;
 
+use crate::error;
+
 #[derive(Debug, clap::Args)]
 pub struct Args {
     #[arg(short, long, default_value_t = "compose".to_string(), help = "Project file path, defaults to compose.(yml|yaml)")]
     file: String,
 }
 
-pub async fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
+pub async fn run(args: Args) -> Result<(), clap::Error> {
     let mut path = std::path::PathBuf::from(args.file);
 
     if path.extension().is_none() {
@@ -15,11 +17,14 @@ pub async fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
         } else if tokio::fs::try_exists(format!("{}.yaml", path.display())).await? {
             path.add_extension("yaml");
         } else {
-            panic!("compose file not found");
+            return Err(error(clap::error::ErrorKind::ValueValidation, "Project file not found."));
         }
     }
 
-    let runtime = Runtime::load(path).await?;
+    let runtime = Runtime::load(path)
+        .await
+        .map_err(|err| error(clap::error::ErrorKind::ValueValidation, err))?;
+
     println!("{:#?}", runtime.project());
     Ok(())
 }

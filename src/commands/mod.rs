@@ -10,7 +10,7 @@ pub enum Command {
     Compose(compose::Command),
 }
 
-pub async fn run(cmd: Command) -> Result<(), Box<dyn std::error::Error>> {
+pub async fn run(cmd: Command) -> Result<(), clap::Error> {
     match cmd {
         Command::Agents(cmd) => agents::run(cmd).await,
         Command::Compose(cmd) => compose::run(cmd).await,
