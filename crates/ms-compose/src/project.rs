@@ -1,4 +1,4 @@
-use crate::Manifest;
+use crate::{Manifest, Scope};
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Project {
@@ -9,4 +9,16 @@ pub struct Project {
 
     #[serde(flatten)]
     pub manifest: Manifest,
+}
+
+impl Project {
+    pub fn scope(&self) -> std::sync::Arc<Scope> {
+        let value = minijinja::context! {
+            name => &self.name,
+            version => &self.version,
+            resources => minijinja::Value::from(minijinja::value::Serde(&self.manifest.resources))
+        };
+
+        Scope::new(self.name.clone(), self.version.clone(), value).into()
+    }
 }
