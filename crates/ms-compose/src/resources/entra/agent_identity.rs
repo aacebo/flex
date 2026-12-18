@@ -14,10 +14,6 @@ pub struct EntraAgentIdentity {
 
     #[serde(default)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub tags: Vec<String>,
-
-    #[serde(default)]
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub owners: Vec<String>,
 
     #[serde(default)]
@@ -30,7 +26,10 @@ pub struct EntraAgentIdentity {
 
     #[serde(default)]
     #[serde(skip_serializing_if = "indexmap::IndexMap::is_empty")]
-    pub metadata: indexmap::IndexMap<String, serde_yaml::Value>,
+    pub tags: indexmap::IndexMap<String, String>,
+
+    #[serde(flatten)]
+    pub extra: indexmap::IndexMap<String, serde_yaml::Value>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -43,10 +42,6 @@ pub struct CompiledEntraAgentIdentity {
 
     #[serde(default)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub tags: Vec<String>,
-
-    #[serde(default)]
-    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub owners: Vec<String>,
 
     #[serde(default)]
@@ -59,18 +54,30 @@ pub struct CompiledEntraAgentIdentity {
 
     #[serde(default)]
     #[serde(skip_serializing_if = "indexmap::IndexMap::is_empty")]
-    pub metadata: indexmap::IndexMap<String, serde_yaml::Value>,
+    pub tags: indexmap::IndexMap<String, String>,
+
+    #[serde(flatten)]
+    pub extra: indexmap::IndexMap<String, serde_yaml::Value>,
 }
 
 impl Merge for EntraAgentIdentity {
     fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>> {
-        self.name = self.name.clone().and(other.name);
+        self.name = other.name.or(self.name.take());
+        self.blueprint = other.blueprint;
         self.enabled = self.enabled || other.enabled;
         self.tags.extend(other.tags);
         self.owners.extend(other.owners);
         self.sponsors.extend(other.sponsors);
         self.permissions.extend(other.permissions);
-        self.metadata.extend(other.metadata);
+
+        for (key, value) in other.extra {
+            if let Some(current) = self.extra.get_mut(&key) {
+                current.merge(value)?;
+            } else {
+                self.extra.insert(key, value);
+            }
+        }
+
         Ok(())
     }
 }
@@ -91,11 +98,31 @@ impl Compile for EntraAgentIdentity {
             name,
             blueprint,
             enabled: self.enabled,
-            tags: self.tags,
-            owners: self.owners,
-            sponsors: self.sponsors,
-            permissions: self.permissions,
-            metadata: self.metadata,
+            tags: self
+                .tags
+                .into_iter()
+                .map(|(key, value)| Ok((scope.render(&key)?, scope.render(&value)?)))
+                .collect::<Result<_, Box<dyn std::error::Error>>>()?,
+            owners: self
+                .owners
+                .into_iter()
+                .map(|value| scope.render(&value))
+                .collect::<Result<_, _>>()?,
+            sponsors: self
+                .sponsors
+                .into_iter()
+                .map(|value| scope.render(&value))
+                .collect::<Result<_, _>>()?,
+            permissions: self
+                .permissions
+                .into_iter()
+                .map(|(key, value)| Ok((scope.render(&key)?, value.compile(scope.clone())?)))
+                .collect::<Result<_, Box<dyn std::error::Error>>>()?,
+            extra: self
+                .extra
+                .into_iter()
+                .map(|(key, value)| Ok((scope.render(&key)?, value.compile(scope.clone())?)))
+                .collect::<Result<_, Box<dyn std::error::Error>>>()?,
         })
     }
 }

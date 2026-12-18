@@ -2,7 +2,7 @@ use minijinja::value::ObjectExt;
 
 use crate::ScopeError;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Scope {
     /// the project name
     name: String,
@@ -60,17 +60,16 @@ impl Scope {
         }))
     }
 
-    /// compile and evaluate an expression in the current scope
-    pub fn evaluate(self: &std::sync::Arc<Self>, expr: &str) -> Result<minijinja::Value, Box<dyn std::error::Error>> {
-        let env = minijinja::Environment::new();
-        let expr = env.compile_expression(expr)?;
-        let object = minijinja::value::DynObject::new(self.clone());
-        Ok(expr.eval(object)?)
-    }
-
     /// render a template string in the current scope
     pub fn render(self: &std::sync::Arc<Self>, src: &str) -> Result<String, Box<dyn std::error::Error>> {
-        let env = minijinja::Environment::new();
+        let mut env = minijinja::Environment::new();
+
+        env.set_syntax(
+            minijinja::syntax::SyntaxConfig::builder()
+                .variable_delimiters("${{", "}}")
+                .build()?,
+        );
+
         let object = minijinja::value::DynObject::new(self.clone());
         Ok(env.render_str(src, object)?)
     }

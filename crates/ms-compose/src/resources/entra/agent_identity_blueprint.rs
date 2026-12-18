@@ -1,7 +1,7 @@
 use crate::{Compile, Merge, Permissions};
 
 /// ## Entra Agent Identity Blueprint
-/// (Documentation)(https://learn.microsoft.com/en-us/graph/api/resources/agentidentityblueprint?view=graph-rest-1.0)
+/// [Documentation](https://learn.microsoft.com/en-us/graph/api/resources/agentidentityblueprint?view=graph-rest-1.0)
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct EntraAgentIdentityBlueprint {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -10,9 +10,11 @@ pub struct EntraAgentIdentityBlueprint {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audience: Option<String>,
+
     #[serde(default)]
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub tags: Vec<String>,
+    pub single_instance: bool,
 
     #[serde(default)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -28,7 +30,10 @@ pub struct EntraAgentIdentityBlueprint {
 
     #[serde(default)]
     #[serde(skip_serializing_if = "indexmap::IndexMap::is_empty")]
-    pub metadata: indexmap::IndexMap<String, serde_yaml::Value>,
+    pub tags: indexmap::IndexMap<String, String>,
+
+    #[serde(flatten)]
+    pub extra: indexmap::IndexMap<String, serde_yaml::Value>,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
@@ -38,9 +43,11 @@ pub struct CompiledEntraAgentIdentityBlueprint {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
 
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub audience: Option<String>,
+
     #[serde(default)]
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub tags: Vec<String>,
+    pub single_instance: bool,
 
     #[serde(default)]
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -56,18 +63,31 @@ pub struct CompiledEntraAgentIdentityBlueprint {
 
     #[serde(default)]
     #[serde(skip_serializing_if = "indexmap::IndexMap::is_empty")]
-    pub metadata: indexmap::IndexMap<String, serde_yaml::Value>,
+    pub tags: indexmap::IndexMap<String, String>,
+
+    #[serde(flatten)]
+    pub extra: indexmap::IndexMap<String, serde_yaml::Value>,
 }
 
 impl Merge for EntraAgentIdentityBlueprint {
     fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>> {
-        self.name = self.name.clone().and(other.name);
-        self.description = self.description.clone().and(other.description);
+        self.name = other.name.or(self.name.take());
+        self.description = other.description.or(self.description.take());
+        self.audience = other.audience.or(self.audience.take());
+        self.single_instance = self.single_instance || other.single_instance;
         self.tags.extend(other.tags);
         self.owners.extend(other.owners);
         self.sponsors.extend(other.sponsors);
         self.permissions.extend(other.permissions);
-        self.metadata.extend(other.metadata);
+
+        for (key, value) in other.extra {
+            if let Some(current) = self.extra.get_mut(&key) {
+                current.merge(value)?;
+            } else {
+                self.extra.insert(key, value);
+            }
+        }
+
         Ok(())
     }
 }
@@ -84,12 +104,34 @@ impl Compile for EntraAgentIdentityBlueprint {
 
         Ok(Self::Out {
             name,
-            description: self.description,
-            tags: self.tags,
-            owners: self.owners,
-            sponsors: self.sponsors,
-            permissions: self.permissions,
-            metadata: self.metadata,
+            description: self.description.as_deref().map(|value| scope.render(value)).transpose()?,
+            audience: self.audience.as_deref().map(|value| scope.render(value)).transpose()?,
+            single_instance: self.single_instance,
+            tags: self
+                .tags
+                .into_iter()
+                .map(|(key, value)| Ok((scope.render(&key)?, scope.render(&value)?)))
+                .collect::<Result<_, Box<dyn std::error::Error>>>()?,
+            owners: self
+                .owners
+                .into_iter()
+                .map(|value| scope.render(&value))
+                .collect::<Result<_, _>>()?,
+            sponsors: self
+                .sponsors
+                .into_iter()
+                .map(|value| scope.render(&value))
+                .collect::<Result<_, _>>()?,
+            permissions: self
+                .permissions
+                .into_iter()
+                .map(|(key, value)| Ok((scope.render(&key)?, value.compile(scope.clone())?)))
+                .collect::<Result<_, Box<dyn std::error::Error>>>()?,
+            extra: self
+                .extra
+                .into_iter()
+                .map(|(key, value)| Ok((scope.render(&key)?, value.compile(scope.clone())?)))
+                .collect::<Result<_, Box<dyn std::error::Error>>>()?,
         })
     }
 }

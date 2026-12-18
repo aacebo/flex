@@ -6,10 +6,10 @@ resources:
 
   bot:
     type: teams/bot
-    identity: ${identity.clientId}
-    endpoint: ${env.BOT_ENDPOINT}
+    identity: ${{ identity.clientId }}
+    endpoint: ${{ env.BOT_ENDPOINT }}
 
   app:
     type: teams/application
     manifest: ./manifest.json
-    bot: ${bot.id}
+    bot: ${{ bot.id }}

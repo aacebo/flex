@@ -8,7 +8,7 @@ pub use agent_identity_blueprint::*;
 pub use agent_user::*;
 pub use application::*;
 
-use crate::Merge;
+use crate::{Compile, Merge};
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "type")]
@@ -26,6 +26,22 @@ pub enum EntraResource {
     Application(EntraApplication),
 }
 
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(tag = "type")]
+pub enum CompiledEntraResource {
+    #[serde(rename = "entra/agent-identity")]
+    AgentIdentity(CompiledEntraAgentIdentity),
+
+    #[serde(rename = "entra/agent-identity-blueprint")]
+    AgentIdentityBlueprint(CompiledEntraAgentIdentityBlueprint),
+
+    #[serde(rename = "entra/agent-user")]
+    AgentUser(CompiledEntraAgentUser),
+
+    #[serde(rename = "entra/application")]
+    Application(CompiledEntraApplication),
+}
+
 impl Merge for EntraResource {
     fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>> {
         match (self, other) {
@@ -37,6 +53,19 @@ impl Merge for EntraResource {
                 *a = b;
                 Ok(())
             }
+        }
+    }
+}
+
+impl Compile for EntraResource {
+    type Out = CompiledEntraResource;
+
+    fn compile(self, scope: std::sync::Arc<crate::Scope>) -> Result<Self::Out, Box<dyn std::error::Error>> {
+        match self {
+            Self::AgentIdentity(value) => Ok(Self::Out::AgentIdentity(value.compile(scope)?)),
+            Self::AgentIdentityBlueprint(value) => Ok(Self::Out::AgentIdentityBlueprint(value.compile(scope)?)),
+            Self::AgentUser(value) => Ok(Self::Out::AgentUser(value.compile(scope)?)),
+            Self::Application(value) => Ok(Self::Out::Application(value.compile(scope)?)),
         }
     }
 }

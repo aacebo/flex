@@ -23,6 +23,12 @@ pub async fn run(args: Args) -> Result<(), clap::Error> {
         .await
         .map_err(|err| error(clap::error::ErrorKind::ValueValidation, err))?;
 
-    println!("{:#?}", project);
+    println!("{project:#?}");
+
+    let compiled = project
+        .compile()
+        .map_err(|err| error(clap::error::ErrorKind::ValueValidation, err))?;
+
+    println!("{compiled:#?}");
     Ok(())
 }

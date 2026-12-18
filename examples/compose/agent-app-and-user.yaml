@@ -6,23 +6,23 @@ resources:
 
   identity:
     type: entra/agent-identity
-    blueprint: ${blueprint.clientId}
+    blueprint: ${{ blueprint.clientId }}
 
   user:
     type: entra/agent-user
-    identity: ${identity.id}
+    identity: ${{ identity.id }}
     userPrincipalName: support@contoso.com
     mailNickname: support
 
   endpoint:
     type: a365/messaging-endpoint
-    blueprint: ${blueprint.clientId}
-    url: ${env.BOT_ENDPOINT}
+    blueprint: ${{ blueprint.clientId }}
+    url: ${{ env.BOT_ENDPOINT }}
 
   registration:
     type: a365/agent-registration
-    blueprint: ${blueprint.clientId}
-    identity: ${identity.id}
+    blueprint: ${{ blueprint.clientId }}
+    identity: ${{ identity.id }}
 
   app:
     type: teams/application
