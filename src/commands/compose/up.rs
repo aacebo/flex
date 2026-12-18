@@ -3,6 +3,9 @@ use config::Config;
 
 #[derive(Debug, clap::Args)]
 pub struct Args {
+    #[arg(short, long, help = "Project file path, defaults to compose.(yml|yaml)")]
+    file: Option<String>,
+
     #[arg(short, long, num_args = 1.., value_delimiter = ' ', help = "Compose files to include.")]
     include: Vec<String>,
 }

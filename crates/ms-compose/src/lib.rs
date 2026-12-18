@@ -11,3 +11,7 @@ pub use permissions::*;
 pub use project::*;
 pub use resources::*;
 pub use var::*;
+
+pub trait Merge {
+    fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>>;
+}

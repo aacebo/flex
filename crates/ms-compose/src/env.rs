@@ -1,3 +1,5 @@
+use crate::Merge;
+
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum EnvFile {
@@ -17,8 +19,8 @@ pub enum Env {
     Many(#[serde(skip_serializing_if = "indexmap::IndexSet::is_empty")] indexmap::IndexSet<EnvFile>),
 }
 
-impl Env {
-    pub fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>> {
+impl Merge for Env {
+    fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>> {
         match (self.clone(), other) {
             (Self::One(a), Self::One(b)) => {
                 let mut v = indexmap::IndexSet::new();

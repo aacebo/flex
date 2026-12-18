@@ -1,4 +1,4 @@
-use crate::{Env, Resource, Var};
+use crate::{Env, Merge, Resource, Var};
 
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Manifest {
@@ -18,8 +18,8 @@ pub struct Manifest {
     pub resources: indexmap::IndexMap<String, Resource>,
 }
 
-impl Manifest {
-    pub fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>> {
+impl Merge for Manifest {
+    fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>> {
         match (&mut self.env, other.env) {
             (None, Some(b)) => {
                 self.env = Some(b);
@@ -33,11 +33,19 @@ impl Manifest {
         self.include.extend(other.include);
 
         for (name, value) in other.vars {
-            self.vars.insert(name, value);
+            if let Some(v) = self.vars.get_mut(&name) {
+                v.merge(value)?;
+            } else {
+                self.vars.insert(name, value);
+            }
         }
 
         for (name, resource) in other.resources {
-            self.resources.insert(name, resource);
+            if let Some(v) = self.resources.get_mut(&name) {
+                v.merge(resource)?;
+            } else {
+                self.resources.insert(name, resource);
+            }
         }
 
         Ok(())
