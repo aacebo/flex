@@ -52,7 +52,7 @@ include.workspace = true
 autobins = false
 
 [[bin]]
-name = "ms"
+name = "msx"
 path = "src/main.rs"
 
 [dependencies]
@@ -60,7 +60,6 @@ agents = { package = "ms-agents", path = "crates/ms-agents" }
 compose = { package = "ms-compose", path = "crates/ms-compose" }
 
 clap = { version = "4", features = ["derive"] }
-config = { version = "0.15" }
 
 tokio = { workspace = true, features = ["full"] }
 azure_core = { workspace = true, features = ["debug"] }
