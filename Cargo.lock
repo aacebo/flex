@@ -968,6 +968,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "msx-a365"
+version = "0.0.0"
+dependencies = [
+ "msx-core",
+]
+
+[[package]]
 name = "msx-compose"
 version = "0.0.0"
 dependencies = [
@@ -989,6 +996,20 @@ dependencies = [
  "indexmap",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "msx-entra"
+version = "0.0.0"
+dependencies = [
+ "msx-core",
+]
+
+[[package]]
+name = "msx-teams"
+version = "0.0.0"
+dependencies = [
+ "msx-core",
 ]
 
 [[package]]

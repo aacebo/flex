@@ -1,0 +1,17 @@
+use msx_core::Extension;
+
+pub struct EntraExtension;
+
+impl Extension for EntraExtension {
+    fn name(&self) -> &'static str {
+        "entra"
+    }
+
+    fn display_name(&self) -> &'static str {
+        "Microsoft: Entra"
+    }
+
+    fn description(&self) -> &'static str {
+        "Microsoft’s identity and access product family."
+    }
+}
