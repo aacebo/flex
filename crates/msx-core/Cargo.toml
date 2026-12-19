@@ -16,3 +16,4 @@ serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 indexmap = { workspace = true }
 async-trait = { workspace = true }
+futures-lite = { workspace = true }

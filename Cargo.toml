@@ -39,6 +39,7 @@ tokio = { version = "1" }
 uuid = { version = "1", features = ["serde", "v4"] }
 indexmap = { version = "2", features = ["serde"] }
 async-trait = { version = "0.1" }
+futures-lite = { version = "2" }
 
 [package]
 name = "msx"

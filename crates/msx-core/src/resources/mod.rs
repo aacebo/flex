@@ -1,4 +1,8 @@
-use crate::Extension;
+mod permissions;
+
+pub use permissions::*;
+
+use crate::{Extension, Page, PageErased};
 
 #[async_trait::async_trait]
 pub trait ResourceExtension: Extension {
@@ -6,6 +10,8 @@ pub trait ResourceExtension: Extension {
     type In: serde::Serialize + serde::de::DeserializeOwned + Send;
     type Out: serde::Serialize + serde::de::DeserializeOwned + Send;
 
+    async fn find(&self) -> Result<Box<dyn Page<Err = Self::Err, Item = Self::Out>>, Self::Err>;
+    async fn find_by_id(&self, id: &str) -> Result<ResourceResponse<Self::Out>, Self::Err>;
     async fn create(&self, resource: ResourceRequest<Self::In>) -> Result<ResourceResponse<Self::Out>, Self::Err>;
     async fn update(&self, id: &str, resource: ResourceRequest<Self::In>) -> Result<ResourceResponse<Self::Out>, Self::Err>;
     async fn delete(&self, id: &str) -> Result<(), Self::Err>;
@@ -14,6 +20,8 @@ pub trait ResourceExtension: Extension {
 #[doc(hidden)]
 #[async_trait::async_trait]
 pub trait ResourceExtensionErased: Extension {
+    async fn find(&self) -> Result<Box<dyn PageErased>, Box<dyn std::error::Error>>;
+    async fn find_by_id(&self, id: &str) -> Result<ResourceResponse, Box<dyn std::error::Error>>;
     async fn create(&self, resource: ResourceRequest) -> Result<ResourceResponse, Box<dyn std::error::Error>>;
     async fn update(&self, id: &str, resource: ResourceRequest) -> Result<ResourceResponse, Box<dyn std::error::Error>>;
     async fn delete(&self, id: &str) -> Result<(), Box<dyn std::error::Error>>;
@@ -21,6 +29,16 @@ pub trait ResourceExtensionErased: Extension {
 
 #[async_trait::async_trait]
 impl<T: ResourceExtension> ResourceExtensionErased for T {
+    async fn find(&self) -> Result<Box<dyn PageErased>, Box<dyn std::error::Error>> {
+        Ok(ResourceExtensionErased::find(self).await?)
+    }
+
+    async fn find_by_id(&self, id: &str) -> Result<ResourceResponse, Box<dyn std::error::Error>> {
+        let out = ResourceExtension::find_by_id(self, id).await?;
+        let properties: serde_json::Value = serde_json::to_value(&out.properties)?;
+        Ok(out.with_properties(properties))
+    }
+
     async fn create(&self, resource: ResourceRequest) -> Result<ResourceResponse, Box<dyn std::error::Error>> {
         let properties = resource.properties.clone();
         let properties: T::In = serde_json::from_value(properties)?;
