@@ -12,11 +12,13 @@ include.workspace = true
 workspace = true
 
 [dependencies]
+msx-core = { path = "../msx-core" }
+
 serde = { workspace = true, features = ["derive"] }
 serde_yaml = { workspace = true }
 tokio = { workspace = true, features = ["fs"] }
 uuid = { workspace = true }
+indexmap = { workspace = true }
 
 glob = { version = "0.3" }
-indexmap = { version = "2", features = ["serde"] }
 minijinja = { version = "3", features = ["serde", "json", "preserve_order"] }

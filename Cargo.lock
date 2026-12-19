@@ -974,10 +974,21 @@ dependencies = [
  "glob",
  "indexmap",
  "minijinja",
+ "msx-core",
  "serde",
  "tokio",
  "uuid",
  "yaml_serde",
+]
+
+[[package]]
+name = "msx-core"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "indexmap",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
