@@ -7,8 +7,8 @@ default-members = [".", "crates/*"]
 version = "0.0.0"
 edition = "2024"
 license = "MIT"
-documentation = "https://docs.rs/ms-cli"
-repository = "https://www.github.com/aacebo/ms-cli"
+documentation = "https://docs.rs/msx"
+repository = "https://www.github.com/aacebo/msx"
 keywords = ["microsoft", "cli"]
 include = [
     "Cargo.toml",
@@ -39,7 +39,7 @@ tokio = { version = "1" }
 uuid = { version = "1", features = ["serde", "v4"] }
 
 [package]
-name = "ms-cli"
+name = "msx"
 description = "A suite of tools that make development on various Microsoft platforms easier."
 readme = "README.md"
 version.workspace = true
@@ -56,8 +56,7 @@ name = "msx"
 path = "src/main.rs"
 
 [dependencies]
-agents = { package = "ms-agents", path = "crates/ms-agents" }
-compose = { package = "ms-compose", path = "crates/ms-compose" }
+compose = { package = "msx-compose", path = "crates/msx-compose" }
 
 clap = { version = "4", features = ["derive"] }
 
