@@ -19,6 +19,6 @@ serde_yaml = { workspace = true }
 tokio = { workspace = true, features = ["fs"] }
 uuid = { workspace = true }
 indexmap = { workspace = true }
+minijinja = { workspace = true, features = ["serde", "json", "preserve_order"] }
 
 glob = { version = "0.3" }
-minijinja = { version = "3", features = ["serde", "json", "preserve_order"] }

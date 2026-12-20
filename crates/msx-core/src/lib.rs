@@ -1,7 +1,11 @@
+mod connections;
+mod context;
 mod error;
 mod resource;
 mod scope;
 
+pub use connections::*;
+pub use context::*;
 pub use error::*;
 pub use resource::*;
 pub use scope::*;

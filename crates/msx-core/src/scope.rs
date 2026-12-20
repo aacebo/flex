@@ -4,12 +4,6 @@ use crate::CoreError;
 
 #[derive(Debug, Clone)]
 pub struct Scope {
-    /// the project name
-    name: String,
-
-    /// the project version
-    version: Option<String>,
-
     /// the parent scope if one exists
     parent: Option<std::sync::Arc<Self>>,
 
@@ -18,25 +12,11 @@ pub struct Scope {
 }
 
 impl Scope {
-    pub fn new(
-        name: impl std::fmt::Display,
-        version: Option<impl std::fmt::Display>,
-        value: impl Into<minijinja::Value>,
-    ) -> Self {
+    pub fn new(value: impl Into<minijinja::Value>) -> Self {
         Self {
-            name: name.to_string(),
-            version: version.map(|v| v.to_string()),
             parent: None,
             value: value.into(),
         }
-    }
-
-    pub fn name(&self) -> &str {
-        &self.name
-    }
-
-    pub fn version(&self) -> Option<&str> {
-        self.version.as_deref()
     }
 
     pub fn value(&self) -> &minijinja::Value {
@@ -49,8 +29,6 @@ impl Scope {
         let value = self.value.get_item(&key)?;
 
         Ok(std::sync::Arc::new(Self {
-            name: self.name.clone(),
-            version: self.version.clone(),
             parent: Some(self.clone()),
             value,
         }))
@@ -69,6 +47,15 @@ impl Scope {
 
         let object = minijinja::value::DynObject::new(self.clone());
         Ok(env.render_str(src, object)?)
+    }
+}
+
+impl Default for Scope {
+    fn default() -> Self {
+        Self {
+            parent: None,
+            value: minijinja::context! {},
+        }
     }
 }
 

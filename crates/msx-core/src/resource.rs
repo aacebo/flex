@@ -1,22 +1,21 @@
-use crate::{CoreError, Extension, Scope};
+use crate::{Context, CoreError, Extension};
 
 #[async_trait::async_trait]
 pub trait ResourceExtension: Extension {
     async fn up(
         &self,
-        scope: std::sync::Arc<Scope>,
-        manifest: ResourceManifest<Box<serde_json::value::RawValue>>,
-    ) -> Result<Resource<Box<serde_json::value::RawValue>>, CoreError>;
+        context: &Context,
+        manifest: ResourceManifest<serde_json::Value>,
+    ) -> Result<Resource<serde_json::Value>, CoreError>;
 
-    async fn down(
-        &self,
-        scope: std::sync::Arc<Scope>,
-        resource: Resource<Box<serde_json::value::RawValue>>,
-    ) -> Result<(), CoreError>;
+    async fn down(&self, context: &Context, resource: Resource<serde_json::Value>) -> Result<(), CoreError>;
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ResourceManifest<T = serde_json::Value> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+
     pub name: String,
 
     #[serde(rename = "type")]
@@ -29,6 +28,7 @@ pub struct ResourceManifest<T = serde_json::Value> {
 impl<T> ResourceManifest<T> {
     pub fn with_properties<V>(self, properties: V) -> ResourceManifest<V> {
         ResourceManifest {
+            id: self.id,
             name: self.name,
             kind: self.kind,
             properties,
