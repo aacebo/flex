@@ -6,6 +6,14 @@ pub struct CoreError {
 }
 
 impl CoreError {
+    pub fn from_message(message: impl std::fmt::Display) -> Self {
+        Self {
+            source: Some(Box::new(ErrorMessage::from(message.to_string()))),
+            fields: Default::default(),
+            errors: Default::default(),
+        }
+    }
+
     pub fn from_error(error: impl Into<Box<dyn std::error::Error>>) -> Self {
         Self {
             source: Some(error.into()),
@@ -68,3 +76,27 @@ impl From<Box<dyn std::error::Error>> for CoreError {
         Self::from_error(error)
     }
 }
+
+#[derive(Debug, Clone)]
+pub struct ErrorMessage {
+    source: Option<String>,
+    message: String,
+}
+
+impl From<String> for ErrorMessage {
+    fn from(message: String) -> Self {
+        Self { source: None, message }
+    }
+}
+
+impl std::fmt::Display for ErrorMessage {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if let Some(source) = &self.source {
+            write!(f, "[{}] => {}", source, self.message)
+        } else {
+            write!(f, "{}", self.message)
+        }
+    }
+}
+
+impl std::error::Error for ErrorMessage {}

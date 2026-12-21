@@ -19,8 +19,9 @@ impl Scope {
         }
     }
 
-    pub fn value(&self) -> &minijinja::Value {
-        &self.value
+    pub fn get(&self, key: impl AsRef<str>) -> Result<minijinja::Value, CoreError> {
+        let key: minijinja::Value = key.as_ref().into();
+        Ok(self.value.get_item(&key)?)
     }
 
     /// create a nested child scope

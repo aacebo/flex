@@ -15,7 +15,3 @@ pub trait Extension: std::any::Any + Send + Sync {
     fn display_name(&self) -> &'static str;
     fn description(&self) -> &'static str;
 }
-
-pub trait Merge {
-    fn merge(&mut self, other: Self) -> Result<(), CoreError>;
-}

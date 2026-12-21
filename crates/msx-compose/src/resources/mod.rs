@@ -6,7 +6,7 @@ pub use a365::*;
 pub use entra::*;
 pub use teams::*;
 
-use crate::{Compile, Merge};
+use crate::Merge;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
@@ -14,14 +14,6 @@ pub enum Resource {
     A365(A365Resource),
     Entra(EntraResource),
     Teams(TeamsResource),
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(untagged)]
-pub enum CompiledResource {
-    A365(CompiledA365Resource),
-    Entra(CompiledEntraResource),
-    Teams(CompiledTeamsResource),
 }
 
 impl Merge for Resource {
@@ -34,18 +26,6 @@ impl Merge for Resource {
                 *a = b;
                 Ok(())
             }
-        }
-    }
-}
-
-impl Compile for Resource {
-    type Out = CompiledResource;
-
-    fn compile(self, scope: std::sync::Arc<crate::Scope>) -> Result<Self::Out, Box<dyn std::error::Error>> {
-        match self {
-            Self::A365(value) => Ok(Self::Out::A365(value.compile(scope)?)),
-            Self::Entra(value) => Ok(Self::Out::Entra(value.compile(scope)?)),
-            Self::Teams(value) => Ok(Self::Out::Teams(value.compile(scope)?)),
         }
     }
 }
