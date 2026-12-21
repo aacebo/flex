@@ -1,6 +1,9 @@
+mod auth;
+mod client;
 mod permissions;
 mod resource;
 
+pub use client::*;
 pub use permissions::*;
 pub use resource::*;
 

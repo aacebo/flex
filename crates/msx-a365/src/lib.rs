@@ -1,5 +1,8 @@
+mod auth;
+mod client;
 mod resource;
 
+pub use client::*;
 pub use resource::*;
 
 use msx_core::{Context, CoreError, Extension, Resource, ResourceExtension, ResourceManifest};

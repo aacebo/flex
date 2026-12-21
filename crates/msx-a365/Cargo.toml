@@ -19,3 +19,5 @@ serde_json = { workspace = true }
 async-trait = { workspace = true }
 azure_core = { workspace = true, features = ["debug"] }
 azure_identity = { workspace = true, features = ["tokio"] }
+reqwest = { workspace = true }
+time = { workspace = true }

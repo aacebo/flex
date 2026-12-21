@@ -2,27 +2,45 @@ use std::sync::RwLock;
 
 use crate::CoreError;
 
-#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
-#[serde(transparent)]
-pub struct Connections(RwLock<std::collections::BTreeMap<String, AccessToken>>);
+#[derive(Default)]
+pub struct Connections {
+    entries: RwLock<std::collections::BTreeMap<String, AccessToken>>,
+}
+
+impl std::fmt::Debug for Connections {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Connections").finish_non_exhaustive()
+    }
+}
 
 impl Connections {
     pub fn get(&self, key: impl AsRef<str>) -> Option<AccessToken> {
-        let entries = self.0.read().ok()?;
-        entries.get(key.as_ref()).cloned()
+        let entries = self.entries.read().ok()?;
+        entries
+            .get(key.as_ref())
+            .filter(|value| value.expires > time::OffsetDateTime::now_utc())
+            .cloned()
     }
 
     pub async fn get_or_build<F: AsyncFnOnce() -> AccessToken>(&self, key: impl AsRef<str>, f: F) -> Option<AccessToken> {
-        let mut entries = self.0.write().ok()?;
-
-        match entries.get(key.as_ref()) {
-            Some(v) => Some(v.clone()),
-            None => {
-                let value = f().await;
-                entries.insert(key.as_ref().to_string(), value.clone());
-                Some(value)
-            }
+        if let Some(value) = self.get(key.as_ref()) {
+            return Some(value);
         }
+
+        let value = f().await;
+        let mut entries = self.entries.write().ok()?;
+
+        Some(
+            entries
+                .entry(key.as_ref().to_string())
+                .and_modify(|entry| {
+                    if entry.expires <= time::OffsetDateTime::now_utc() {
+                        *entry = value.clone();
+                    }
+                })
+                .or_insert(value)
+                .clone(),
+        )
     }
 
     pub async fn get_or_try_build<F: AsyncFnOnce() -> Result<AccessToken, Box<dyn std::error::Error>>>(
@@ -30,25 +48,36 @@ impl Connections {
         key: impl AsRef<str>,
         f: F,
     ) -> Result<AccessToken, Box<dyn std::error::Error>> {
-        let mut entries = self.0.write().map_err(|err| CoreError::from_message(err))?;
-
-        match entries.get(key.as_ref()) {
-            Some(v) => Ok(v.clone()),
-            None => {
-                let value = f().await?;
-                entries.insert(key.as_ref().to_string(), value.clone());
-                Ok(value)
-            }
+        if let Some(value) = self.get(key.as_ref()) {
+            return Ok(value);
         }
+
+        let value = f().await?;
+        let mut entries = self.entries.write().map_err(CoreError::from_message)?;
+
+        Ok(entries
+            .entry(key.as_ref().to_string())
+            .and_modify(|entry| {
+                if entry.expires <= time::OffsetDateTime::now_utc() {
+                    *entry = value.clone();
+                }
+            })
+            .or_insert(value)
+            .clone())
     }
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+#[derive(Clone)]
 pub struct AccessToken {
     pub token: String,
     pub expires: time::OffsetDateTime,
-
-    #[serde(default)]
-    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub properties: std::collections::BTreeMap<String, serde_json::Value>,
+}
+
+impl std::fmt::Debug for AccessToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AccessToken")
+            .field("expires", &self.expires)
+            .finish_non_exhaustive()
+    }
 }

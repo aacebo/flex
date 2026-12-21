@@ -17,3 +17,4 @@ serde_json = { workspace = true }
 async-trait = { workspace = true }
 minijinja = { workspace = true, features = ["serde", "json", "preserve_order"] }
 time = { workspace = true }
+reqwest = { workspace = true, features = ["json"] }
