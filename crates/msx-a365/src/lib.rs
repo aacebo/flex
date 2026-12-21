@@ -21,6 +21,10 @@ impl Extension for A365Extension {
     fn description(&self) -> &'static str {
         "Microsoft’s platform for managing and governing AI agents."
     }
+
+    fn as_resource(&self) -> Option<&dyn ResourceExtension> {
+        Some(self)
+    }
 }
 
 #[async_trait::async_trait]

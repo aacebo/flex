@@ -5,7 +5,7 @@ mod resource;
 pub use client::*;
 pub use resource::*;
 
-use msx_core::Extension;
+use msx_core::{Context, CoreError, Extension, Resource, ResourceExtension, ResourceManifest};
 
 pub struct TeamsExtension;
 
@@ -20,5 +20,20 @@ impl Extension for TeamsExtension {
 
     fn description(&self) -> &'static str {
         "Microsoft’s collaboration platform."
+    }
+
+    fn as_resource(&self) -> Option<&dyn ResourceExtension> {
+        Some(self)
+    }
+}
+
+#[async_trait::async_trait]
+impl ResourceExtension for TeamsExtension {
+    async fn up(&self, _context: &Context, _manifest: ResourceManifest) -> Result<Resource, CoreError> {
+        todo!()
+    }
+
+    async fn down(&self, _context: &Context, _resource: Resource) -> Result<(), CoreError> {
+        todo!()
     }
 }

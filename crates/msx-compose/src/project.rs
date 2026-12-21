@@ -3,7 +3,7 @@ use msx_core::Scope;
 use crate::Manifest;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct Project {
+pub struct ProjectManifest {
     pub name: String,
 
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -13,7 +13,7 @@ pub struct Project {
     pub manifest: Manifest,
 }
 
-impl Project {
+impl ProjectManifest {
     pub fn scope(&self) -> std::sync::Arc<Scope> {
         let value = minijinja::context! {
             name => &self.name,

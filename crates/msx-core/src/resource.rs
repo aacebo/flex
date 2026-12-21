@@ -1,7 +1,7 @@
-use crate::{Context, CoreError, Extension};
+use crate::{Context, CoreError};
 
 #[async_trait::async_trait]
-pub trait ResourceExtension: Extension {
+pub trait ResourceExtension {
     async fn up(
         &self,
         context: &Context,
