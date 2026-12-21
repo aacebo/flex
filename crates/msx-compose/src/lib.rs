@@ -11,11 +11,12 @@ pub use error::*;
 pub use manifest::*;
 pub use merge::*;
 pub use permissions::*;
-use serde::de::Error;
 pub use storage::*;
 pub use var::*;
 
-use msx_core::{Connections, Context, Extension, Resource, Scope};
+use serde::de::Error;
+
+use msx_core::{Connections, Context, Extension, Resource, Scope, Tenant};
 
 pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::error::Error>> {
     let Some(homedir) = dirs::home_dir() else {
@@ -54,8 +55,8 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
     let storage = std::sync::Arc::new(Storage::new(pool.into()));
     let connections = Default::default();
     let extensions = Default::default();
-    let record = storage.projects().get_by_path(&path).await?;
-    let record = if let Some(v) = record {
+    let project = storage.projects().get_by_path(&path).await?;
+    let project = if let Some(v) = project {
         let serde_json::Value::Object(properties) = serde_json::to_value(&manifest.properties)? else {
             return Err(ComposeError::Json(serde_json::error::Error::custom(
                 "expected project properties to be an Object",
@@ -100,7 +101,7 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
     Ok(Project {
         path,
         manifest,
-        record,
+        project,
         scope,
         storage,
         connections,
@@ -112,7 +113,7 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
 pub struct Project {
     path: std::path::PathBuf,
     manifest: ProjectManifest,
-    record: ProjectRecord,
+    project: ProjectRecord,
     scope: std::sync::Arc<Scope>,
     storage: std::sync::Arc<Storage>,
     connections: std::sync::Arc<Connections>,
@@ -157,15 +158,43 @@ impl Project {
             };
 
             let resource = resource_extension.up(&context, manifest.clone()).await?;
+            let tenant = if let Some(existing) = self.storage.tenants().get_by_id(resource.tenant.id.parse()?).await? {
+                self.storage
+                    .tenants()
+                    .update(TenantRecord {
+                        id: existing.id,
+                        kind: resource.tenant.kind.to_string(),
+                        name: resource.tenant.name,
+                        domain: resource.tenant.domain,
+                        properties: resource.tenant.properties,
+                        created_at: existing.created_at,
+                        updated_at: time::OffsetDateTime::now_utc(),
+                    })
+                    .await?
+            } else {
+                self.storage
+                    .tenants()
+                    .create(TenantRecord {
+                        id: resource.tenant.id.parse()?,
+                        kind: resource.tenant.kind.to_string(),
+                        name: resource.tenant.name,
+                        domain: resource.tenant.domain,
+                        properties: resource.tenant.properties,
+                        created_at: time::OffsetDateTime::now_utc(),
+                        updated_at: time::OffsetDateTime::now_utc(),
+                    })
+                    .await?
+            };
 
-            if let Some(existing) = self.storage.resources().get_by_name(self.record.id, name).await? {
+            if let Some(existing) = self.storage.resources().get_by_name(self.project.id, name).await? {
                 self.storage
                     .resources()
                     .update(ResourceRecord {
                         id: existing.id,
+                        tenant_id: tenant.id,
                         project_id: existing.project_id,
                         source: manifest.kind.extension.clone(),
-                        kind: resource.kind,
+                        kind: resource.kind.to_string(),
                         name: resource.name,
                         properties: resource.properties.clone(),
                         created_at: existing.created_at,
@@ -177,9 +206,10 @@ impl Project {
                     .resources()
                     .create(ResourceRecord {
                         id: uuid::Uuid::new_v4(),
-                        project_id: self.record.id,
+                        tenant_id: tenant.id,
+                        project_id: self.project.id,
                         source: manifest.kind.extension.clone(),
-                        kind: resource.kind,
+                        kind: resource.kind.to_string(),
                         name: resource.name,
                         properties: resource.properties.clone(),
                         created_at: time::OffsetDateTime::now_utc(),
@@ -210,8 +240,12 @@ impl Project {
                 return Err(ExtensionError::incompatible(name, "resource").into());
             };
 
-            let Some(resource) = self.storage.resources().get_by_name(self.record.id, name).await? else {
+            let Some(resource) = self.storage.resources().get_by_name(self.project.id, name).await? else {
                 return Err(ResourceError::not_found(name).into());
+            };
+
+            let Some(tenant) = self.storage.tenants().get_by_id(resource.tenant_id).await? else {
+                return Err(ResourceError::tenant_not_found(name, resource.tenant_id).into());
             };
 
             resource_extension
@@ -219,7 +253,14 @@ impl Project {
                     &context,
                     Resource {
                         id: resource.id.to_string(),
-                        kind: resource.kind.clone(),
+                        tenant: Tenant {
+                            id: tenant.id.to_string(),
+                            kind: tenant.kind.parse()?,
+                            name: tenant.name,
+                            domain: tenant.domain,
+                            properties: tenant.properties,
+                        },
+                        kind: resource.kind.parse()?,
                         name: resource.name.clone(),
                         properties: resource.properties.clone(),
                     },

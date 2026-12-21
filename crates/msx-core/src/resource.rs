@@ -35,10 +35,12 @@ impl<T> ResourceManifest<T> {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Resource<T = serde_json::Map<String, serde_json::Value>> {
     pub id: String,
+    pub tenant: Tenant,
+
     pub name: String,
 
     #[serde(rename = "type")]
-    pub kind: String,
+    pub kind: ResourceType,
 
     #[serde(flatten)]
     pub properties: T,
@@ -48,6 +50,7 @@ impl<T> Resource<T> {
     pub fn with_properties<V>(self, properties: V) -> Resource<V> {
         Resource {
             id: self.id,
+            tenant: self.tenant,
             name: self.name,
             kind: self.kind,
             properties,
@@ -105,5 +108,52 @@ impl<'de> serde::Deserialize<'de> for ResourceType {
         D: serde::Deserializer<'de>,
     {
         String::deserialize(d)?.parse().map_err(serde::de::Error::custom)
+    }
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct Tenant<T = serde_json::Map<String, serde_json::Value>> {
+    pub id: String,
+
+    #[serde(rename = "type")]
+    pub kind: TenantType,
+
+    pub name: String,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub domain: Option<String>,
+
+    #[serde(flatten)]
+    pub properties: T,
+}
+
+#[derive(Debug, Copy, Clone, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TenantType {
+    Azure,
+    GCloud,
+    Aws,
+}
+
+impl std::fmt::Display for TenantType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Azure => write!(f, "azure"),
+            Self::GCloud => write!(f, "gcloud"),
+            Self::Aws => write!(f, "aws"),
+        }
+    }
+}
+
+impl std::str::FromStr for TenantType {
+    type Err = CoreError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "azure" => Ok(Self::Azure),
+            "gcloud" => Ok(Self::GCloud),
+            "aws" => Ok(Self::Aws),
+            v => Err(CoreError::from_message(format!("invalid tenant type `{v}`"))),
+        }
     }
 }

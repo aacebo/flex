@@ -15,6 +15,7 @@ impl ResourceStorage {
             r#"
             SELECT
                 id,
+                tenant_id,
                 project_id,
                 source,
                 name,
@@ -34,11 +35,37 @@ impl ResourceStorage {
         Ok(records)
     }
 
+    pub async fn get_by_tenant_id(&self, tenant_id: uuid::Uuid) -> Result<Vec<ResourceRecord>, ComposeError> {
+        let records = sqlx::query_as(
+            r#"
+            SELECT
+                id,
+                tenant_id,
+                project_id,
+                source,
+                name,
+                type,
+                properties,
+                created_at,
+                updated_at
+            FROM resources
+            WHERE tenant_id = $1
+            ORDER BY created_at DESC
+            "#,
+        )
+        .bind(tenant_id)
+        .fetch_all(self.pool.as_ref())
+        .await?;
+
+        Ok(records)
+    }
+
     pub async fn get_by_id(&self, id: uuid::Uuid) -> Result<Option<ResourceRecord>, ComposeError> {
         let record = sqlx::query_as(
             r#"
             SELECT
                 id,
+                tenant_id,
                 project_id,
                 source,
                 name,
@@ -62,6 +89,7 @@ impl ResourceStorage {
             r#"
             SELECT
                 id,
+                tenant_id,
                 project_id,
                 source,
                 name,
@@ -86,6 +114,7 @@ impl ResourceStorage {
             r#"
             INSERT INTO resources (
                 id,
+                tenant_id,
                 project_id,
                 source,
                 name,
@@ -100,9 +129,11 @@ impl ResourceStorage {
                 $4,
                 $5,
                 $6,
-                $7
+                $7,
+                $8
             ) RETURNING
                 id,
+                tenant_id,
                 project_id,
                 source,
                 name,
@@ -113,6 +144,7 @@ impl ResourceStorage {
             "#,
         )
         .bind(record.id)
+        .bind(record.tenant_id)
         .bind(record.project_id)
         .bind(&record.source)
         .bind(&record.name)
@@ -136,6 +168,7 @@ impl ResourceStorage {
             WHERE id = $1
             RETURNING
                 id,
+                tenant_id,
                 project_id,
                 source,
                 name,
@@ -173,6 +206,7 @@ impl ResourceStorage {
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct ResourceRecord {
     pub id: uuid::Uuid,
+    pub tenant_id: uuid::Uuid,
     pub project_id: uuid::Uuid,
     pub source: String,
     pub name: String,

@@ -10,6 +10,7 @@ pub enum ComposeError {
     Sql(sqlx::Error),
     Migrate(sqlx::migrate::MigrateError),
     Json(serde_json::Error),
+    Uuid(uuid::Error),
 }
 
 impl From<CoreError> for ComposeError {
@@ -36,6 +37,12 @@ impl From<serde_json::Error> for ComposeError {
     }
 }
 
+impl From<uuid::Error> for ComposeError {
+    fn from(value: uuid::Error) -> Self {
+        Self::Uuid(value)
+    }
+}
+
 impl From<ExtensionError> for ComposeError {
     fn from(value: ExtensionError) -> Self {
         Self::Extension(value)
@@ -56,6 +63,7 @@ impl std::fmt::Display for ComposeError {
             Self::Sql(err) => write!(f, "{err}"),
             Self::Migrate(err) => write!(f, "{err}"),
             Self::Json(err) => write!(f, "{err}"),
+            Self::Uuid(err) => write!(f, "{err}"),
             Self::Extension(err) => write!(f, "{err}"),
             Self::Resource(err) => write!(f, "{err}"),
         }
@@ -69,6 +77,7 @@ impl std::error::Error for ComposeError {
             Self::Sql(err) => Some(err),
             Self::Migrate(err) => Some(err),
             Self::Json(err) => Some(err),
+            Self::Uuid(err) => Some(err),
             Self::Extension(err) => Some(err),
             Self::Resource(err) => Some(err),
             _ => None,
@@ -109,11 +118,19 @@ impl std::error::Error for ExtensionError {}
 #[derive(Debug)]
 pub enum ResourceError {
     NotFound { name: String },
+    TenantNotFound { name: String, tenant_id: uuid::Uuid },
 }
 
 impl ResourceError {
     pub fn not_found(name: impl std::fmt::Display) -> Self {
         Self::NotFound { name: name.to_string() }
+    }
+
+    pub fn tenant_not_found(name: impl std::fmt::Display, tenant_id: uuid::Uuid) -> Self {
+        Self::TenantNotFound {
+            name: name.to_string(),
+            tenant_id,
+        }
     }
 }
 
@@ -121,6 +138,9 @@ impl std::fmt::Display for ResourceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::NotFound { name } => write!(f, "Resource `{name}` not found"),
+            Self::TenantNotFound { name, tenant_id } => {
+                write!(f, "Tenant with id `{tenant_id}` could not be found for resource `{name}`")
+            }
         }
     }
 }
