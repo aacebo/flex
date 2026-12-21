@@ -1,3 +1,9 @@
+mod permissions;
+mod resource;
+
+pub use permissions::*;
+pub use resource::*;
+
 use msx_core::Extension;
 
 pub struct EntraExtension;

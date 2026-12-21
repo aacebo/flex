@@ -789,8 +789,6 @@ checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
 dependencies = [
  "equivalent",
  "hashbrown",
- "serde",
- "serde_core",
 ]
 
 [[package]]
@@ -971,7 +969,10 @@ dependencies = [
 name = "msx-a365"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "msx-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -979,12 +980,11 @@ name = "msx-compose"
 version = "0.0.0"
 dependencies = [
  "glob",
- "indexmap",
  "minijinja",
  "msx-core",
  "serde",
+ "serde_json",
  "tokio",
- "uuid",
  "yaml_serde",
 ]
 
@@ -1003,14 +1003,20 @@ dependencies = [
 name = "msx-entra"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "msx-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "msx-teams"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
  "msx-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1897,7 +1903,6 @@ checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
 dependencies = [
  "getrandom 0.4.4",
  "js-sys",
- "serde_core",
  "wasm-bindgen",
 ]
 

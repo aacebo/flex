@@ -1,4 +1,6 @@
-use crate::{Env, Merge, Resource, Var};
+use msx_core::ResourceManifest;
+
+use crate::{Env, Merge, Var};
 
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Manifest {
@@ -6,19 +8,19 @@ pub struct Manifest {
     pub env: Option<Env>,
 
     #[serde(default)]
-    #[serde(skip_serializing_if = "indexmap::IndexSet::is_empty")]
-    pub include: indexmap::IndexSet<String>,
+    #[serde(skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub include: std::collections::BTreeSet<String>,
 
     #[serde(default)]
-    #[serde(skip_serializing_if = "indexmap::IndexMap::is_empty")]
-    pub vars: indexmap::IndexMap<String, Var>,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub vars: std::collections::BTreeMap<String, Var>,
 
     #[serde(default)]
-    #[serde(skip_serializing_if = "indexmap::IndexMap::is_empty")]
-    pub resources: indexmap::IndexMap<String, Resource>,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub resources: std::collections::BTreeMap<String, ResourceManifest>,
 
     #[serde(flatten)]
-    pub extra: indexmap::IndexMap<String, serde_yaml::Value>,
+    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 impl Merge for Manifest {

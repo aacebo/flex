@@ -13,3 +13,7 @@ workspace = true
 
 [dependencies]
 msx-core = { path = "../msx-core" }
+
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+async-trait = { workspace = true }

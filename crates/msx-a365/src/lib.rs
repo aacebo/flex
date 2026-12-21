@@ -1,4 +1,8 @@
-use msx_core::Extension;
+mod resource;
+
+pub use resource::*;
+
+use msx_core::{Context, CoreError, Extension, Resource, ResourceExtension, ResourceManifest};
 
 pub struct A365Extension;
 
@@ -13,5 +17,16 @@ impl Extension for A365Extension {
 
     fn description(&self) -> &'static str {
         "Microsoft’s platform for managing and governing AI agents."
+    }
+}
+
+#[async_trait::async_trait]
+impl ResourceExtension for A365Extension {
+    async fn up(&self, _context: &Context, _manifest: ResourceManifest) -> Result<Resource, CoreError> {
+        todo!()
+    }
+
+    async fn down(&self, _context: &Context, _resource: Resource) -> Result<(), CoreError> {
+        todo!()
     }
 }

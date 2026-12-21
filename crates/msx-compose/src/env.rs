@@ -16,21 +16,21 @@ pub enum EnvFile {
 #[serde(untagged)]
 pub enum Env {
     One(EnvFile),
-    Many(#[serde(skip_serializing_if = "indexmap::IndexSet::is_empty")] indexmap::IndexSet<EnvFile>),
+    Many(#[serde(skip_serializing_if = "std::collections::BTreeSet::is_empty")] std::collections::BTreeSet<EnvFile>),
 }
 
 impl Merge for Env {
     fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>> {
         match (self.clone(), other) {
             (Self::One(a), Self::One(b)) => {
-                let mut v = indexmap::IndexSet::new();
+                let mut v = std::collections::BTreeSet::new();
                 v.insert(a);
                 v.insert(b);
                 *self = Self::Many(v);
                 Ok(())
             }
             (Self::One(a), Self::Many(b)) => {
-                let mut v = indexmap::IndexSet::new();
+                let mut v = std::collections::BTreeSet::new();
                 v.insert(a);
                 v.extend(b);
                 *self = Self::Many(v);
