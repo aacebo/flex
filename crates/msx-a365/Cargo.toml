@@ -17,3 +17,5 @@ msx-core = { path = "../msx-core" }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 async-trait = { workspace = true }
+azure_core = { workspace = true, features = ["debug"] }
+azure_identity = { workspace = true, features = ["tokio"] }

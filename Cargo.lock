@@ -970,6 +970,8 @@ name = "msx-a365"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "azure_core",
+ "azure_identity",
  "msx-core",
  "serde",
  "serde_json",
@@ -1004,6 +1006,8 @@ name = "msx-entra"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "azure_core",
+ "azure_identity",
  "msx-core",
  "serde",
  "serde_json",
@@ -1014,6 +1018,8 @@ name = "msx-teams"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "azure_core",
+ "azure_identity",
  "msx-core",
  "serde",
  "serde_json",
