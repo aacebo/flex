@@ -1,18 +1,18 @@
-mod agents;
-mod compose;
+mod down;
+mod up;
 
 #[derive(Debug, clap::Subcommand)]
 pub enum Command {
-    #[command(subcommand)]
-    Agents(agents::Command),
+    #[command(about = "Create and start resources")]
+    Up(up::Args),
 
-    #[command(subcommand)]
-    Compose(compose::Command),
+    #[command(about = "Stop and remove resources")]
+    Down,
 }
 
 pub async fn run(cmd: Command) -> Result<(), clap::Error> {
     match cmd {
-        Command::Agents(cmd) => agents::run(cmd).await,
-        Command::Compose(cmd) => compose::run(cmd).await,
+        Command::Up(args) => up::run(args).await,
+        Command::Down => down::run().await,
     }
 }

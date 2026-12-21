@@ -1,6 +1,29 @@
-use msx_core::ResourceManifest;
+use msx_core::{ResourceManifest, Scope};
 
 use crate::{Env, Merge, Var};
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ProjectManifest {
+    pub name: String,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+
+    #[serde(flatten)]
+    pub properties: Manifest,
+}
+
+impl ProjectManifest {
+    pub fn scope(&self) -> std::sync::Arc<Scope> {
+        let value = minijinja::context! {
+            name => &self.name,
+            version => &self.version,
+            resources => minijinja::Value::from(minijinja::value::Serde(&self.properties.resources))
+        };
+
+        Scope::new(value).into()
+    }
+}
 
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Manifest {
@@ -8,19 +31,19 @@ pub struct Manifest {
     pub env: Option<Env>,
 
     #[serde(default)]
-    #[serde(skip_serializing_if = "std::collections::BTreeSet::is_empty")]
-    pub include: std::collections::BTreeSet<String>,
+    #[serde(skip_serializing_if = "indexmap::IndexSet::is_empty")]
+    pub include: indexmap::IndexSet<String>,
 
     #[serde(default)]
-    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    pub vars: std::collections::BTreeMap<String, Var>,
+    #[serde(skip_serializing_if = "indexmap::IndexMap::is_empty")]
+    pub vars: indexmap::IndexMap<String, Var>,
 
     #[serde(default)]
-    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    pub resources: std::collections::BTreeMap<String, ResourceManifest>,
+    #[serde(skip_serializing_if = "indexmap::IndexMap::is_empty")]
+    pub resources: indexmap::IndexMap<String, ResourceManifest>,
 
     #[serde(flatten)]
-    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
+    pub extra: indexmap::IndexMap<String, serde_json::Value>,
 }
 
 impl Merge for Manifest {
