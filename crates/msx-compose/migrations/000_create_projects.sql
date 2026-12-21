@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS projects (
     id          TEXT            PRIMARY KEY,
-    path        TEXT            NOT NULL,
+    path        TEXT            NOT NULL UNIQUE,
     name        TEXT            NOT NULL,
     version     TEXT            NOT NULL,
     properties  TEXT            NOT NULL CHECK (json_valid(properties)),

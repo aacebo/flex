@@ -57,6 +57,30 @@ impl ResourceStorage {
         Ok(record)
     }
 
+    pub async fn get_by_name(&self, project_id: uuid::Uuid, name: &str) -> Result<Option<ResourceRecord>, ComposeError> {
+        let record = sqlx::query_as(
+            r#"
+            SELECT
+                id,
+                project_id,
+                source,
+                name,
+                type,
+                properties,
+                created_at,
+                updated_at
+            FROM resources
+            WHERE project_id = $1 AND name = $2
+            "#,
+        )
+        .bind(project_id)
+        .bind(name)
+        .fetch_optional(self.pool.as_ref())
+        .await?;
+
+        Ok(record)
+    }
+
     pub async fn create(&self, record: ResourceRecord) -> Result<ResourceRecord, ComposeError> {
         let record = sqlx::query_as(
             r#"

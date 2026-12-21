@@ -28,17 +28,23 @@ impl Merge for serde_yaml::Value {
 impl Merge for serde_json::Value {
     fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>> {
         match (self, other) {
-            (Self::Object(a), Self::Object(b)) => {
-                for (key, value) in b {
-                    if let Some(current) = a.get_mut(&key) {
-                        current.merge(value)?;
-                    } else {
-                        a.insert(key, value);
-                    }
-                }
-            }
+            (Self::Object(a), Self::Object(b)) => a.merge(b)?,
             (Self::Array(a), Self::Array(b)) => a.extend(b),
             (a, b) => *a = b,
+        }
+
+        Ok(())
+    }
+}
+
+impl Merge for serde_json::Map<String, serde_json::Value> {
+    fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>> {
+        for (key, value) in other {
+            if let Some(current) = self.get_mut(&key) {
+                current.merge(value)?;
+            } else {
+                self.insert(key, value);
+            }
         }
 
         Ok(())

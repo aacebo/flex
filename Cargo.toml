@@ -61,9 +61,10 @@ path = "src/main.rs"
 
 [dependencies]
 compose = { package = "msx-compose", path = "crates/msx-compose" }
+a365 = { package = "msx-a365", path = "crates/msx-a365" }
+entra = { package = "msx-entra", path = "crates/msx-entra" }
+teams = { package = "msx-teams", path = "crates/msx-teams" }
 
 clap = { version = "4", features = ["derive"] }
 
 tokio = { workspace = true, features = ["full"] }
-azure_core = { workspace = true, features = ["debug"] }
-azure_identity = { workspace = true, features = ["tokio"] }

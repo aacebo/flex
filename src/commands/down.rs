@@ -1,4 +1,34 @@
-pub async fn run() -> Result<(), clap::Error> {
-    println!("compose down");
+use crate::error;
+
+#[derive(Debug, clap::Args)]
+pub struct Args {
+    #[arg(short, long, default_value_t = "compose".to_string(), help = "Project file path, defaults to compose.(yml|yaml)")]
+    file: String,
+}
+
+pub async fn run(args: Args) -> Result<(), clap::Error> {
+    let mut path = std::path::PathBuf::from(args.file);
+
+    if path.extension().is_none() {
+        if tokio::fs::try_exists(format!("{}.yml", path.display())).await? {
+            path.add_extension("yml");
+        } else if tokio::fs::try_exists(format!("{}.yaml", path.display())).await? {
+            path.add_extension("yaml");
+        } else {
+            return Err(error(clap::error::ErrorKind::ValueValidation, "Project file not found."));
+        }
+    }
+
+    let project = compose::load(path)
+        .await
+        .map_err(|err| error(clap::error::ErrorKind::ValueValidation, err))?
+        .with(a365::A365Extension)
+        .with(entra::EntraExtension)
+        .with(teams::TeamsExtension);
+
+    project
+        .down()
+        .await
+        .map_err(|err| error(clap::error::ErrorKind::InvalidValue, err))?;
     Ok(())
 }

@@ -1231,10 +1231,11 @@ dependencies = [
 name = "msx"
 version = "0.0.0"
 dependencies = [
- "azure_core",
- "azure_identity",
  "clap",
+ "msx-a365",
  "msx-compose",
+ "msx-entra",
+ "msx-teams",
  "tokio",
 ]
 

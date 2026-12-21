@@ -5,6 +5,8 @@ pub enum ComposeError {
     DirectoryNotFound(String),
 
     Core(CoreError),
+    Extension(ExtensionError),
+    Resource(ResourceError),
     Sql(sqlx::Error),
     Migrate(sqlx::migrate::MigrateError),
     Json(serde_json::Error),
@@ -34,6 +36,18 @@ impl From<serde_json::Error> for ComposeError {
     }
 }
 
+impl From<ExtensionError> for ComposeError {
+    fn from(value: ExtensionError) -> Self {
+        Self::Extension(value)
+    }
+}
+
+impl From<ResourceError> for ComposeError {
+    fn from(value: ResourceError) -> Self {
+        Self::Resource(value)
+    }
+}
+
 impl std::fmt::Display for ComposeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -42,6 +56,8 @@ impl std::fmt::Display for ComposeError {
             Self::Sql(err) => write!(f, "{err}"),
             Self::Migrate(err) => write!(f, "{err}"),
             Self::Json(err) => write!(f, "{err}"),
+            Self::Extension(err) => write!(f, "{err}"),
+            Self::Resource(err) => write!(f, "{err}"),
         }
     }
 }
@@ -53,7 +69,60 @@ impl std::error::Error for ComposeError {
             Self::Sql(err) => Some(err),
             Self::Migrate(err) => Some(err),
             Self::Json(err) => Some(err),
+            Self::Extension(err) => Some(err),
+            Self::Resource(err) => Some(err),
             _ => None,
         }
     }
 }
+
+#[derive(Debug)]
+pub enum ExtensionError {
+    NotFound { name: String },
+    Incompatible { name: String, target: String },
+}
+
+impl ExtensionError {
+    pub fn not_found(name: impl std::fmt::Display) -> Self {
+        Self::NotFound { name: name.to_string() }
+    }
+
+    pub fn incompatible(name: impl std::fmt::Display, target: impl std::fmt::Display) -> Self {
+        Self::Incompatible {
+            name: name.to_string(),
+            target: target.to_string(),
+        }
+    }
+}
+
+impl std::fmt::Display for ExtensionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotFound { name } => write!(f, "Extension `{name}` not found"),
+            Self::Incompatible { name, target } => write!(f, "Extension `{name}` is incompatible with `{target}`"),
+        }
+    }
+}
+
+impl std::error::Error for ExtensionError {}
+
+#[derive(Debug)]
+pub enum ResourceError {
+    NotFound { name: String },
+}
+
+impl ResourceError {
+    pub fn not_found(name: impl std::fmt::Display) -> Self {
+        Self::NotFound { name: name.to_string() }
+    }
+}
+
+impl std::fmt::Display for ResourceError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotFound { name } => write!(f, "Resource `{name}` not found"),
+        }
+    }
+}
+
+impl std::error::Error for ResourceError {}

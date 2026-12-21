@@ -7,12 +7,12 @@ pub enum Command {
     Up(up::Args),
 
     #[command(about = "Stop and remove resources")]
-    Down,
+    Down(down::Args),
 }
 
 pub async fn run(cmd: Command) -> Result<(), clap::Error> {
     match cmd {
         Command::Up(args) => up::run(args).await,
-        Command::Down => down::run().await,
+        Command::Down(args) => down::run(args).await,
     }
 }

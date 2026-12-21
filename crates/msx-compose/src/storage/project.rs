@@ -53,6 +53,30 @@ impl ProjectStorage {
         Ok(record)
     }
 
+    pub async fn get_by_path(&self, path: impl Into<std::path::PathBuf>) -> Result<Option<ProjectRecord>, ComposeError> {
+        let path = path.into();
+        let path = path.display().to_string();
+        let record = sqlx::query_as(
+            r#"
+            SELECT
+                id,
+                path,
+                name,
+                version,
+                properties,
+                created_at,
+                updated_at
+            FROM projects
+            WHERE path = $1
+            "#,
+        )
+        .bind(path)
+        .fetch_optional(self.pool.as_ref())
+        .await?;
+
+        Ok(record)
+    }
+
     pub async fn create(&self, record: ProjectRecord) -> Result<ProjectRecord, ComposeError> {
         let record = sqlx::query_as(
             r#"

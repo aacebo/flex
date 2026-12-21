@@ -11,10 +11,11 @@ pub use error::*;
 pub use manifest::*;
 pub use merge::*;
 pub use permissions::*;
+use serde::de::Error;
 pub use storage::*;
 pub use var::*;
 
-use msx_core::{Connections, CoreError, Extension, Scope};
+use msx_core::{Connections, Context, Extension, Resource, Scope};
 
 pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::error::Error>> {
     let Some(homedir) = dirs::home_dir() else {
@@ -37,25 +38,69 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
 
     sqlx::migrate!("./migrations").run(&pool).await?;
 
-    let data = tokio::fs::read_to_string(path).await?;
-    let mut project: ProjectManifest = serde_yaml::from_str(&data)?;
+    let data = tokio::fs::read_to_string(&path).await?;
+    let mut manifest: ProjectManifest = serde_yaml::from_str(&data)?;
 
-    for pattern in project.properties.include.clone() {
+    for pattern in manifest.properties.include.clone() {
         for path in glob::glob(&pattern)? {
             let path = path?;
             let data = tokio::fs::read(&path).await?;
-            let manifest: Manifest = serde_yaml::from_slice(&data)?;
-            project.properties.merge(manifest)?;
+            let other: Manifest = serde_yaml::from_slice(&data)?;
+            manifest.properties.merge(other)?;
         }
     }
 
-    let scope = project.scope();
-    let storage = Storage::new(pool.into()).into();
+    let scope = manifest.scope();
+    let storage = std::sync::Arc::new(Storage::new(pool.into()));
     let connections = Default::default();
     let extensions = Default::default();
+    let record = storage.projects().get_by_path(&path).await?;
+    let record = if let Some(v) = record {
+        let serde_json::Value::Object(properties) = serde_json::to_value(&manifest.properties)? else {
+            return Err(ComposeError::Json(serde_json::error::Error::custom(
+                "expected project properties to be an Object",
+            ))
+            .into());
+        };
+
+        storage
+            .projects()
+            .update(ProjectRecord {
+                id: v.id,
+                path: path.display().to_string(),
+                name: manifest.name.clone(),
+                version: manifest.version.clone().unwrap_or(v.version),
+                properties,
+                created_at: time::OffsetDateTime::now_utc(),
+                updated_at: time::OffsetDateTime::now_utc(),
+            })
+            .await?
+    } else {
+        let serde_json::Value::Object(properties) = serde_json::to_value(&manifest.properties)? else {
+            return Err(ComposeError::Json(serde_json::error::Error::custom(
+                "expected project properties to be an Object",
+            ))
+            .into());
+        };
+
+        storage
+            .projects()
+            .create(ProjectRecord {
+                id: uuid::Uuid::new_v4(),
+                path: path.display().to_string(),
+                name: manifest.name.clone(),
+                version: manifest.version.clone().unwrap_or("0.0.0".to_string()),
+                properties,
+                created_at: time::OffsetDateTime::now_utc(),
+                updated_at: time::OffsetDateTime::now_utc(),
+            })
+            .await?
+    };
 
     Ok(Project {
-        manifest: project,
+        path,
+        manifest,
+        record,
         scope,
         storage,
         connections,
@@ -65,7 +110,9 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
 
 #[allow(unused)]
 pub struct Project {
+    path: std::path::PathBuf,
     manifest: ProjectManifest,
+    record: ProjectRecord,
     scope: std::sync::Arc<Scope>,
     storage: std::sync::Arc<Storage>,
     connections: std::sync::Arc<Connections>,
@@ -91,11 +138,95 @@ impl Project {
         self.extensions.values().map(|v| v.as_ref())
     }
 
-    pub async fn up(&self) -> Result<(), CoreError> {
-        todo!()
+    pub async fn up(&self) -> Result<(), ComposeError> {
+        let mut context = Context::builder(&self.manifest.name);
+
+        if let Some(version) = &self.manifest.version {
+            context = context.version(version);
+        }
+
+        let context = context.build();
+
+        for (name, manifest) in &self.manifest.properties.resources {
+            let Some(extension) = self.extensions.get(&manifest.kind.extension) else {
+                return Err(ExtensionError::not_found(&manifest.kind.extension).into());
+            };
+
+            let Some(resource_extension) = extension.as_resource() else {
+                return Err(ExtensionError::incompatible(name, "resource").into());
+            };
+
+            let resource = resource_extension.up(&context, manifest.clone()).await?;
+
+            if let Some(existing) = self.storage.resources().get_by_name(self.record.id, name).await? {
+                self.storage
+                    .resources()
+                    .update(ResourceRecord {
+                        id: existing.id,
+                        project_id: existing.project_id,
+                        source: manifest.kind.extension.clone(),
+                        kind: resource.kind,
+                        name: resource.name,
+                        properties: resource.properties.clone(),
+                        created_at: existing.created_at,
+                        updated_at: time::OffsetDateTime::now_utc(),
+                    })
+                    .await?;
+            } else {
+                self.storage
+                    .resources()
+                    .create(ResourceRecord {
+                        id: uuid::Uuid::new_v4(),
+                        project_id: self.record.id,
+                        source: manifest.kind.extension.clone(),
+                        kind: resource.kind,
+                        name: resource.name,
+                        properties: resource.properties.clone(),
+                        created_at: time::OffsetDateTime::now_utc(),
+                        updated_at: time::OffsetDateTime::now_utc(),
+                    })
+                    .await?;
+            }
+        }
+
+        Ok(())
     }
 
-    pub async fn down(&self) -> Result<(), CoreError> {
-        todo!()
+    pub async fn down(&self) -> Result<(), ComposeError> {
+        let mut context = Context::builder(&self.manifest.name);
+
+        if let Some(version) = &self.manifest.version {
+            context = context.version(version);
+        }
+
+        let context = context.build();
+
+        for (name, manifest) in &self.manifest.properties.resources {
+            let Some(extension) = self.extensions.get(&manifest.kind.extension) else {
+                return Err(ExtensionError::not_found(&manifest.kind.extension).into());
+            };
+
+            let Some(resource_extension) = extension.as_resource() else {
+                return Err(ExtensionError::incompatible(name, "resource").into());
+            };
+
+            let Some(resource) = self.storage.resources().get_by_name(self.record.id, name).await? else {
+                return Err(ResourceError::not_found(name).into());
+            };
+
+            resource_extension
+                .down(
+                    &context,
+                    Resource {
+                        id: resource.id.to_string(),
+                        kind: resource.kind.clone(),
+                        name: resource.name.clone(),
+                        properties: resource.properties.clone(),
+                    },
+                )
+                .await?;
+        }
+
+        Ok(())
     }
 }

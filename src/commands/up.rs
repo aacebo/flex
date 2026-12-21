@@ -21,8 +21,14 @@ pub async fn run(args: Args) -> Result<(), clap::Error> {
 
     let project = compose::load(path)
         .await
-        .map_err(|err| error(clap::error::ErrorKind::ValueValidation, err))?;
+        .map_err(|err| error(clap::error::ErrorKind::ValueValidation, err))?
+        .with(a365::A365Extension)
+        .with(entra::EntraExtension)
+        .with(teams::TeamsExtension);
 
-    println!("{:#?}", project.manifest());
+    project
+        .up()
+        .await
+        .map_err(|err| error(clap::error::ErrorKind::InvalidValue, err))?;
     Ok(())
 }
