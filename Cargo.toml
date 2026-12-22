@@ -7,8 +7,8 @@ default-members = [".", "crates/*", "extensions/*"]
 version = "0.0.0"
 edition = "2024"
 license = "MIT"
-documentation = "https://docs.rs/msx"
-repository = "https://www.github.com/aacebo/msx"
+documentation = "https://docs.rs/flex"
+repository = "https://www.github.com/aacebo/flex"
 keywords = ["microsoft", "cli"]
 include = [
     "Cargo.toml",
@@ -30,16 +30,16 @@ suspicious_else_formatting = "allow"
 [workspace.dependencies]
 
 # Crates
-msx-core = { path = "crates/msx-core", version = "0.0.0" }
-msx-system = { path = "crates/msx-system", version = "0.0.0" }
-msx-workspace = { path = "crates/msx-workspace", version = "0.0.0" }
-msx-storage = { path = "crates/msx-storage", version = "0.0.0" }
-msx-compose = { path = "crates/msx-compose", version = "0.0.0" }
+flex-core = { path = "crates/flex-core", version = "0.0.0" }
+flex-system = { path = "crates/flex-system", version = "0.0.0" }
+flex-workspace = { path = "crates/flex-workspace", version = "0.0.0" }
+flex-storage = { path = "crates/flex-storage", version = "0.0.0" }
+flex-compose = { path = "crates/flex-compose", version = "0.0.0" }
 
 # Extensions
-msx-a365 = { path = "extensions/msx-a365", version = "0.0.0" }
-msx-entra = { path = "extensions/msx-entra", version = "0.0.0" }
-msx-teams = { path = "extensions/msx-teams", version = "0.0.0" }
+flex-a365 = { path = "extensions/flex-a365", version = "0.0.0" }
+flex-entra = { path = "extensions/flex-entra", version = "0.0.0" }
+flex-teams = { path = "extensions/flex-teams", version = "0.0.0" }
 
 # External
 azure_core = { version = "1", features = ["debug"] }
@@ -57,7 +57,7 @@ serde_yaml = { package = "yaml_serde", version = "0.10" }
 sqlx = { version = "0.9", features = ["runtime-tokio", "migrate", "derive", "sqlite", "uuid", "time", "json"] }
 
 [package]
-name = "msx"
+name = "flex"
 description = "A suite of tools that make development on various Microsoft platforms easier."
 readme = "README.md"
 version.workspace = true
@@ -70,13 +70,13 @@ include.workspace = true
 autobins = false
 
 [[bin]]
-name = "msx"
+name = "flex"
 path = "src/main.rs"
 
 [dependencies]
-msx-compose = { workspace = true }
-msx-a365 = { workspace = true }
-msx-entra = { workspace = true }
-msx-teams = { workspace = true }
+flex-compose = { workspace = true }
+flex-a365 = { workspace = true }
+flex-entra = { workspace = true }
+flex-teams = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
 clap = { version = "4", features = ["derive"] }

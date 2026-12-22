@@ -1,0 +1,30 @@
+[package]
+name = "flex-compose"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+documentation.workspace = true
+repository.workspace = true
+keywords.workspace = true
+include.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+flex-core = { workspace = true }
+flex-storage = { workspace = true }
+flex-system = { workspace = true }
+flex-workspace = { workspace = true }
+
+uuid = { workspace = true }
+time = { workspace = true }
+serde = { workspace = true }
+serde_yaml = { workspace = true }
+serde_json = { workspace = true }
+indexmap = { workspace = true }
+tokio = { workspace = true, features = ["fs"] }
+minijinja = { workspace = true }
+
+glob = { version = "0.3" }
+dirs = { version = "7" }

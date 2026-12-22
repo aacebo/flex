@@ -588,6 +588,125 @@ dependencies = [
 ]
 
 [[package]]
+name = "flex"
+version = "0.0.0"
+dependencies = [
+ "clap",
+ "flex-a365",
+ "flex-compose",
+ "flex-entra",
+ "flex-teams",
+ "tokio",
+]
+
+[[package]]
+name = "flex-a365"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "azure_core",
+ "azure_identity",
+ "flex-core",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "time",
+]
+
+[[package]]
+name = "flex-compose"
+version = "0.0.0"
+dependencies = [
+ "dirs",
+ "flex-core",
+ "flex-storage",
+ "flex-system",
+ "flex-workspace",
+ "glob",
+ "indexmap",
+ "minijinja",
+ "serde",
+ "serde_json",
+ "time",
+ "tokio",
+ "uuid",
+ "yaml_serde",
+]
+
+[[package]]
+name = "flex-core"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "minijinja",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "time",
+]
+
+[[package]]
+name = "flex-entra"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "azure_core",
+ "azure_identity",
+ "flex-core",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "time",
+]
+
+[[package]]
+name = "flex-storage"
+version = "0.0.0"
+dependencies = [
+ "flex-system",
+ "flex-workspace",
+ "uuid",
+]
+
+[[package]]
+name = "flex-system"
+version = "0.0.0"
+dependencies = [
+ "flex-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+ "uuid",
+]
+
+[[package]]
+name = "flex-teams"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "azure_core",
+ "azure_identity",
+ "flex-core",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "time",
+]
+
+[[package]]
+name = "flex-workspace"
+version = "0.0.0"
+dependencies = [
+ "flex-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "time",
+ "uuid",
+]
+
+[[package]]
 name = "flume"
 version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1225,125 +1344,6 @@ dependencies = [
  "libc",
  "wasi",
  "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "msx"
-version = "0.0.0"
-dependencies = [
- "clap",
- "msx-a365",
- "msx-compose",
- "msx-entra",
- "msx-teams",
- "tokio",
-]
-
-[[package]]
-name = "msx-a365"
-version = "0.0.0"
-dependencies = [
- "async-trait",
- "azure_core",
- "azure_identity",
- "msx-core",
- "reqwest",
- "serde",
- "serde_json",
- "time",
-]
-
-[[package]]
-name = "msx-compose"
-version = "0.0.0"
-dependencies = [
- "dirs",
- "glob",
- "indexmap",
- "minijinja",
- "msx-core",
- "msx-storage",
- "msx-system",
- "msx-workspace",
- "serde",
- "serde_json",
- "time",
- "tokio",
- "uuid",
- "yaml_serde",
-]
-
-[[package]]
-name = "msx-core"
-version = "0.0.0"
-dependencies = [
- "async-trait",
- "minijinja",
- "reqwest",
- "serde",
- "serde_json",
- "time",
-]
-
-[[package]]
-name = "msx-entra"
-version = "0.0.0"
-dependencies = [
- "async-trait",
- "azure_core",
- "azure_identity",
- "msx-core",
- "reqwest",
- "serde",
- "serde_json",
- "time",
-]
-
-[[package]]
-name = "msx-storage"
-version = "0.0.0"
-dependencies = [
- "msx-system",
- "msx-workspace",
- "uuid",
-]
-
-[[package]]
-name = "msx-system"
-version = "0.0.0"
-dependencies = [
- "msx-core",
- "serde",
- "serde_json",
- "sqlx",
- "time",
- "uuid",
-]
-
-[[package]]
-name = "msx-teams"
-version = "0.0.0"
-dependencies = [
- "async-trait",
- "azure_core",
- "azure_identity",
- "msx-core",
- "reqwest",
- "serde",
- "serde_json",
- "time",
-]
-
-[[package]]
-name = "msx-workspace"
-version = "0.0.0"
-dependencies = [
- "msx-core",
- "serde",
- "serde_json",
- "sqlx",
- "time",
- "uuid",
 ]
 
 [[package]]

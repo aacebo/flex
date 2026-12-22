@@ -1,0 +1,17 @@
+[package]
+name = "flex-storage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+documentation.workspace = true
+repository.workspace = true
+keywords.workspace = true
+include.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+flex-system = { workspace = true }
+flex-workspace = { workspace = true }
+uuid = { workspace = true }

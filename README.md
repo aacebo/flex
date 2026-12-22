@@ -1,4 +1,4 @@
-# MSX
+# Flex
 
 The Agent ID model introduces two additional paths: **agent identity-based agents (AAI)** and **Agentic User-based agents (AUI)**.
 
