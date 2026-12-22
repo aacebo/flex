@@ -100,7 +100,7 @@ impl std::error::Error for ExtensionError {}
 #[derive(Debug)]
 pub enum ResourceError {
     NotFound { name: String },
-    TenantNotFound { name: String, tenant_id: uuid::Uuid },
+    AccountNotFound { name: String, account_id: uuid::Uuid },
 }
 
 impl ResourceError {
@@ -108,10 +108,10 @@ impl ResourceError {
         Self::NotFound { name: name.to_string() }
     }
 
-    pub fn tenant_not_found(name: impl std::fmt::Display, tenant_id: uuid::Uuid) -> Self {
-        Self::TenantNotFound {
+    pub fn account_not_found(name: impl std::fmt::Display, account_id: uuid::Uuid) -> Self {
+        Self::AccountNotFound {
             name: name.to_string(),
-            tenant_id,
+            account_id,
         }
     }
 }
@@ -120,8 +120,8 @@ impl std::fmt::Display for ResourceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::NotFound { name } => write!(f, "Resource `{name}` not found"),
-            Self::TenantNotFound { name, tenant_id } => {
-                write!(f, "Tenant with id `{tenant_id}` could not be found for resource `{name}`")
+            Self::AccountNotFound { name, account_id } => {
+                write!(f, "Account with id `{account_id}` could not be found for resource `{name}`")
             }
         }
     }

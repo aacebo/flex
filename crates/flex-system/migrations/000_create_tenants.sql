@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS tenants (
     id          TEXT            PRIMARY KEY,
-    type        TEXT            NOT NULL, -- azure, gcloud, aws, etc...
+    provider    TEXT            NOT NULL, -- azure, gcloud, aws, etc...
     name        TEXT            NOT NULL,
     domain      TEXT,
     properties  TEXT            NOT NULL CHECK (json_valid(properties)),

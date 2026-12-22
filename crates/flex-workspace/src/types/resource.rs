@@ -1,7 +1,7 @@
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Resource {
     pub id: uuid::Uuid,
-    pub tenant_id: uuid::Uuid,
+    pub account_id: uuid::Uuid,
     pub name: String,
 
     #[sqlx(rename = "type")]

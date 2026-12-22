@@ -14,7 +14,7 @@ pub use var::*;
 
 use serde::de::Error;
 
-use flex_core::{Connections, Context, Extension, Resource, Scope, Tenant};
+use flex_core::{Connections, Context, Extension, Resource, Scope};
 use flex_storage::Storage;
 
 pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::error::Error>> {
@@ -153,34 +153,10 @@ impl Project {
             };
 
             let resource = resource_extension.up(&context, manifest.clone()).await?;
-            let tenant = if let Some(existing) = self.storage.system().tenants().get_by_id(resource.tenant.id.parse()?).await? {
-                self.storage
-                    .system()
-                    .tenants()
-                    .update(flex_system::types::Tenant {
-                        id: existing.id,
-                        kind: resource.tenant.kind.to_string(),
-                        name: resource.tenant.name,
-                        domain: resource.tenant.domain,
-                        properties: resource.tenant.properties,
-                        created_at: existing.created_at,
-                        updated_at: time::OffsetDateTime::now_utc(),
-                    })
-                    .await?
-            } else {
-                self.storage
-                    .system()
-                    .tenants()
-                    .create(flex_system::types::Tenant {
-                        id: resource.tenant.id.parse()?,
-                        kind: resource.tenant.kind.to_string(),
-                        name: resource.tenant.name,
-                        domain: resource.tenant.domain,
-                        properties: resource.tenant.properties,
-                        created_at: time::OffsetDateTime::now_utc(),
-                        updated_at: time::OffsetDateTime::now_utc(),
-                    })
-                    .await?
+            let account_id = resource.account_id.parse()?;
+
+            let Some(account) = self.storage.system().accounts().get_by_id(account_id).await? else {
+                return Err(ResourceError::account_not_found(name, account_id).into());
             };
 
             if let Some(existing) = self
@@ -195,7 +171,7 @@ impl Project {
                     .resources()
                     .update(flex_workspace::types::Resource {
                         id: existing.id,
-                        tenant_id: tenant.id,
+                        account_id: account.id,
                         kind: resource.kind.to_string(),
                         name: resource.name,
                         properties: resource.properties.clone(),
@@ -209,7 +185,7 @@ impl Project {
                     .resources()
                     .create(flex_workspace::types::Resource {
                         id: uuid::Uuid::new_v4(),
-                        tenant_id: tenant.id,
+                        account_id: account.id,
                         kind: resource.kind.to_string(),
                         name: resource.name,
                         properties: resource.properties.clone(),
@@ -251,22 +227,12 @@ impl Project {
                 return Err(ResourceError::not_found(name).into());
             };
 
-            let Some(tenant) = self.storage.system().tenants().get_by_id(resource.tenant_id).await? else {
-                return Err(ResourceError::tenant_not_found(name, resource.tenant_id).into());
-            };
-
             resource_extension
                 .down(
                     &context,
                     Resource {
                         id: resource.id.to_string(),
-                        tenant: Tenant {
-                            id: tenant.id.to_string(),
-                            kind: tenant.kind.parse()?,
-                            name: tenant.name,
-                            domain: tenant.domain,
-                            properties: tenant.properties,
-                        },
+                        account_id: resource.account_id.to_string(),
                         kind: resource.kind.parse()?,
                         name: resource.name.clone(),
                         properties: resource.properties.clone(),

@@ -15,7 +15,7 @@ impl TenantStorage {
             r#"
             SELECT
                 id,
-                type,
+                provider,
                 name,
                 domain,
                 properties,
@@ -36,7 +36,7 @@ impl TenantStorage {
             r#"
             SELECT
                 id,
-                type,
+                provider,
                 name,
                 domain,
                 properties,
@@ -53,24 +53,22 @@ impl TenantStorage {
         Ok(record)
     }
 
-    pub async fn get_by_path(&self, path: impl Into<std::path::PathBuf>) -> Result<Option<types::Tenant>, sqlx::Error> {
-        let path = path.into();
-        let path = path.display().to_string();
+    pub async fn get_by_name(&self, name: &str) -> Result<Option<types::Tenant>, sqlx::Error> {
         let record = sqlx::query_as(
             r#"
             SELECT
                 id,
-                type,
+                provider,
                 name,
                 domain,
                 properties,
                 created_at,
                 updated_at
             FROM tenants
-            WHERE path = $1
+            WHERE name = $1
             "#,
         )
-        .bind(path)
+        .bind(name)
         .fetch_optional(self.pool.as_ref())
         .await?;
 
@@ -82,7 +80,7 @@ impl TenantStorage {
             r#"
             INSERT INTO tenants (
                 id,
-                type,
+                provider,
                 name,
                 domain,
                 properties,
@@ -98,7 +96,7 @@ impl TenantStorage {
                 $7
             ) RETURNING
                 id,
-                type,
+                provider,
                 name,
                 domain,
                 properties,
@@ -107,7 +105,7 @@ impl TenantStorage {
             "#,
         )
         .bind(record.id)
-        .bind(record.kind)
+        .bind(&record.provider)
         .bind(&record.name)
         .bind(&record.domain)
         .bind(serde_json::Value::Object(record.properties))
@@ -130,7 +128,7 @@ impl TenantStorage {
             WHERE id = $1
             RETURNING
                 id,
-                type,
+                provider,
                 name,
                 domain,
                 properties,

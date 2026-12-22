@@ -10,7 +10,7 @@ impl AccountStorage {
         Self { pool }
     }
 
-    pub async fn get(&self) -> Result<Vec<types::Account>, sqlx::Error> {
+    pub async fn get_by_tenant_id(&self, tenant_id: uuid::Uuid) -> Result<Vec<types::Account>, sqlx::Error> {
         let records = sqlx::query_as(
             r#"
             SELECT
@@ -22,9 +22,11 @@ impl AccountStorage {
                 created_at,
                 updated_at
             FROM accounts
+            WHERE tenant_id = $1
             ORDER BY created_at DESC
             "#,
         )
+        .bind(tenant_id)
         .fetch_all(self.pool.as_ref())
         .await?;
 

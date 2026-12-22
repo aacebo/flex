@@ -2,10 +2,6 @@
 pub struct Account {
     pub id: uuid::Uuid,
     pub tenant_id: uuid::Uuid,
-
-    #[sqlx(rename = "type")]
-    pub kind: String,
-
     pub name: String,
     pub url: Option<String>,
 

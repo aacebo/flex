@@ -1,11 +1,13 @@
 mod account;
 mod project;
 mod tenant;
+mod token;
 pub mod types;
 
 pub use account::*;
 pub use project::*;
 pub use tenant::*;
+pub use token::*;
 
 pub async fn connect(path: impl Into<std::path::PathBuf>) -> Result<SystemStorage, sqlx::migrate::MigrateError> {
     let path = path.into();
@@ -26,6 +28,7 @@ pub struct SystemStorage {
     _accounts: AccountStorage,
     _tenants: TenantStorage,
     _projects: ProjectStorage,
+    _tokens: TokenStorage,
 }
 
 impl SystemStorage {
@@ -33,7 +36,8 @@ impl SystemStorage {
         Self {
             _accounts: AccountStorage::new(pool.clone()),
             _tenants: TenantStorage::new(pool.clone()),
-            _projects: ProjectStorage::new(pool),
+            _projects: ProjectStorage::new(pool.clone()),
+            _tokens: TokenStorage::new(pool),
         }
     }
 
@@ -47,5 +51,9 @@ impl SystemStorage {
 
     pub fn projects(&self) -> &ProjectStorage {
         &self._projects
+    }
+
+    pub fn tokens(&self) -> &TokenStorage {
+        &self._tokens
     }
 }

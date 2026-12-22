@@ -15,7 +15,7 @@ impl ResourceStorage {
             r#"
             SELECT
                 id,
-                tenant_id,
+                account_id,
                 name,
                 type,
                 properties,
@@ -31,23 +31,23 @@ impl ResourceStorage {
         Ok(records)
     }
 
-    pub async fn get_by_tenant_id(&self, tenant_id: uuid::Uuid) -> Result<Vec<types::Resource>, sqlx::Error> {
+    pub async fn get_by_account_id(&self, account_id: uuid::Uuid) -> Result<Vec<types::Resource>, sqlx::Error> {
         let records = sqlx::query_as(
             r#"
             SELECT
                 id,
-                tenant_id,
+                account_id,
                 name,
                 type,
                 properties,
                 created_at,
                 updated_at
             FROM resources
-            WHERE tenant_id = $1
+            WHERE account_id = $1
             ORDER BY created_at DESC
             "#,
         )
-        .bind(tenant_id)
+        .bind(account_id)
         .fetch_all(self.pool.as_ref())
         .await?;
 
@@ -59,7 +59,7 @@ impl ResourceStorage {
             r#"
             SELECT
                 id,
-                tenant_id,
+                account_id,
                 name,
                 type,
                 properties,
@@ -76,22 +76,22 @@ impl ResourceStorage {
         Ok(record)
     }
 
-    pub async fn get_by_name(&self, tenant_id: uuid::Uuid, name: &str) -> Result<Option<types::Resource>, sqlx::Error> {
+    pub async fn get_by_name(&self, account_id: uuid::Uuid, name: &str) -> Result<Option<types::Resource>, sqlx::Error> {
         let record = sqlx::query_as(
             r#"
             SELECT
                 id,
-                tenant_id,
+                account_id,
                 name,
                 type,
                 properties,
                 created_at,
                 updated_at
             FROM resources
-            WHERE tenant_id = $1 AND name = $2
+            WHERE account_id = $1 AND name = $2
             "#,
         )
-        .bind(tenant_id)
+        .bind(account_id)
         .bind(name)
         .fetch_optional(self.pool.as_ref())
         .await?;
@@ -104,7 +104,7 @@ impl ResourceStorage {
             r#"
             INSERT INTO resources (
                 id,
-                tenant_id,
+                account_id,
                 name,
                 type,
                 properties,
@@ -120,7 +120,7 @@ impl ResourceStorage {
                 $7
             ) RETURNING
                 id,
-                tenant_id,
+                account_id,
                 name,
                 type,
                 properties,
@@ -129,7 +129,7 @@ impl ResourceStorage {
             "#,
         )
         .bind(record.id)
-        .bind(record.tenant_id)
+        .bind(record.account_id)
         .bind(&record.name)
         .bind(&record.kind)
         .bind(serde_json::Value::Object(record.properties))
@@ -151,7 +151,7 @@ impl ResourceStorage {
             WHERE id = $1
             RETURNING
                 id,
-                tenant_id,
+                account_id,
                 name,
                 type,
                 properties,
