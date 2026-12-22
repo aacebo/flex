@@ -13,6 +13,7 @@ workspace = true
 
 [dependencies]
 msx-core = { workspace = true }
+msx-storage = { workspace = true }
 msx-system = { workspace = true }
 msx-workspace = { workspace = true }
 

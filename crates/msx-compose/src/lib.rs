@@ -3,7 +3,6 @@ mod error;
 mod manifest;
 mod merge;
 mod permissions;
-mod storage;
 mod var;
 
 pub use env::*;
@@ -11,12 +10,12 @@ pub use error::*;
 pub use manifest::*;
 pub use merge::*;
 pub use permissions::*;
-pub use storage::*;
 pub use var::*;
 
 use serde::de::Error;
 
 use msx_core::{Connections, Context, Extension, Resource, Scope, Tenant};
+use msx_storage::Storage;
 
 pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::error::Error>> {
     let Some(homedir) = dirs::home_dir() else {
@@ -94,7 +93,7 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
         tokio::fs::create_dir(dir.join("projects")).await?;
     }
 
-    let storage = Storage::connect(&dir, project.id).await?.into();
+    let storage = msx_storage::connect(&dir, project.id).await?.into();
 
     Ok(Project {
         manifest,

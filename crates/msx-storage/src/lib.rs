@@ -1,0 +1,29 @@
+pub mod types;
+
+use msx_system::SystemStorage;
+use msx_workspace::WorkspaceStorage;
+
+pub async fn connect(path: impl Into<std::path::PathBuf>, project_id: uuid::Uuid) -> Result<Storage, Box<dyn std::error::Error>> {
+    let path = path.into();
+
+    Ok(Storage {
+        _system: msx_system::connect(&path).await?,
+        _workspace: msx_workspace::connect(&path, project_id).await?,
+    })
+}
+
+#[derive(Clone)]
+pub struct Storage {
+    _system: SystemStorage,
+    _workspace: WorkspaceStorage,
+}
+
+impl Storage {
+    pub fn system(&self) -> &SystemStorage {
+        &self._system
+    }
+
+    pub fn workspace(&self) -> &WorkspaceStorage {
+        &self._workspace
+    }
+}

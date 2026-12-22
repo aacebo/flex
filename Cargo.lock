@@ -1262,6 +1262,7 @@ dependencies = [
  "indexmap",
  "minijinja",
  "msx-core",
+ "msx-storage",
  "msx-system",
  "msx-workspace",
  "serde",
@@ -1296,6 +1297,15 @@ dependencies = [
  "serde",
  "serde_json",
  "time",
+]
+
+[[package]]
+name = "msx-storage"
+version = "0.0.0"
+dependencies = [
+ "msx-system",
+ "msx-workspace",
+ "uuid",
 ]
 
 [[package]]
