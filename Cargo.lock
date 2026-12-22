@@ -1298,6 +1298,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "msx-global"
+version = "0.0.0"
+
+[[package]]
+name = "msx-project"
+version = "0.0.0"
+
+[[package]]
 name = "msx-teams"
 version = "0.0.0"
 dependencies = [

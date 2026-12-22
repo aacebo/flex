@@ -19,12 +19,12 @@ pub async fn run(args: Args) -> Result<(), clap::Error> {
         }
     }
 
-    let project = compose::load(path)
+    let project = msx_compose::load(path)
         .await
         .map_err(|err| error(clap::error::ErrorKind::ValueValidation, err))?
-        .with(a365::A365Extension)
-        .with(entra::EntraExtension)
-        .with(teams::TeamsExtension);
+        .with(msx_a365::A365Extension)
+        .with(msx_entra::EntraExtension)
+        .with(msx_teams::TeamsExtension);
 
     project
         .down()

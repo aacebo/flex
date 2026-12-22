@@ -12,8 +12,7 @@ include.workspace = true
 workspace = true
 
 [dependencies]
-msx-core = { path = "../msx-core" }
-
+msx-core = { workspace = true }
 uuid = { workspace = true }
 time = { workspace = true }
 serde = { workspace = true, features = ["derive"] }

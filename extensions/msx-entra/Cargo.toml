@@ -12,8 +12,7 @@ include.workspace = true
 workspace = true
 
 [dependencies]
-msx-core = { path = "../../crates/msx-core" }
-
+msx-core = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 async-trait = { workspace = true }

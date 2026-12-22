@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-members = [".", "crates/*", "crates/*", "extensions/*"]
-default-members = [".", "crates/*", "crates/*", "extensions/*"]
+members = [".", "crates/*", "extensions/*"]
+default-members = [".", "crates/*", "extensions/*"]
 
 [workspace.package]
 version = "0.0.0"
@@ -28,6 +28,19 @@ large_enum_variant = "allow"
 suspicious_else_formatting = "allow"
 
 [workspace.dependencies]
+
+# Crates
+msx-core = { path = "crates/msx-core", version = "0.0.0" }
+msx-global = { path = "crates/msx-global", version = "0.0.0" }
+msx-project = { path = "crates/msx-project", version = "0.0.0" }
+msx-compose = { path = "crates/msx-compose", version = "0.0.0" }
+
+# Extensions
+msx-a365 = { path = "extensions/msx-a365", version = "0.0.0" }
+msx-entra = { path = "extensions/msx-entra", version = "0.0.0" }
+msx-teams = { path = "extensions/msx-teams", version = "0.0.0" }
+
+# External
 serde = { version = "1" }
 serde_json = { version = "1" }
 serde_yaml = { package = "yaml_serde", version = "0.10" }
@@ -60,11 +73,9 @@ name = "msx"
 path = "src/main.rs"
 
 [dependencies]
-compose = { package = "msx-compose", path = "crates/msx-compose" }
-a365 = { package = "msx-a365", path = "extensions/msx-a365" }
-entra = { package = "msx-entra", path = "extensions/msx-entra" }
-teams = { package = "msx-teams", path = "extensions/msx-teams" }
-
-clap = { version = "4", features = ["derive"] }
-
+msx-compose = { workspace = true }
+msx-a365 = { workspace = true }
+msx-entra = { workspace = true }
+msx-teams = { workspace = true }
 tokio = { workspace = true, features = ["full"] }
+clap = { version = "4", features = ["derive"] }
