@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-members = [".", "crates/*"]
-default-members = [".", "crates/*"]
+members = [".", "crates/*", "crates/*", "extensions/*"]
+default-members = [".", "crates/*", "crates/*", "extensions/*"]
 
 [workspace.package]
 version = "0.0.0"
@@ -61,9 +61,9 @@ path = "src/main.rs"
 
 [dependencies]
 compose = { package = "msx-compose", path = "crates/msx-compose" }
-a365 = { package = "msx-a365", path = "crates/msx-a365" }
-entra = { package = "msx-entra", path = "crates/msx-entra" }
-teams = { package = "msx-teams", path = "crates/msx-teams" }
+a365 = { package = "msx-a365", path = "extensions/msx-a365" }
+entra = { package = "msx-entra", path = "extensions/msx-entra" }
+teams = { package = "msx-teams", path = "extensions/msx-teams" }
 
 clap = { version = "4", features = ["derive"] }
 
