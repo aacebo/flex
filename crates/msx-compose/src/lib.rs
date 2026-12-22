@@ -29,16 +29,6 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
         tokio::fs::create_dir(&dir).await?;
     }
 
-    let pool = sqlx::sqlite::SqlitePoolOptions::new()
-        .connect_with(
-            sqlx::sqlite::SqliteConnectOptions::new()
-                .filename(format!("{dir}/global.db"))
-                .create_if_missing(true),
-        )
-        .await?;
-
-    sqlx::migrate!("./migrations").run(&pool).await?;
-
     let data = tokio::fs::read_to_string(&path).await?;
     let mut manifest: ProjectManifest = serde_yaml::from_str(&data)?;
 
@@ -52,7 +42,7 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
     }
 
     let scope = manifest.scope();
-    let storage = std::sync::Arc::new(Storage::new(pool.into()));
+    let storage = std::sync::Arc::new(msx_system::connect(&dir).await?);
     let connections = Default::default();
     let extensions = Default::default();
     let project = storage.projects().get_by_path(&path).await?;
@@ -66,9 +56,9 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
 
         storage
             .projects()
-            .update(ProjectRecord {
+            .update(msx_system::types::Project {
                 id: v.id,
-                path: path.display().to_string(),
+                path: std::path::absolute(&path)?.display().to_string(),
                 name: manifest.name.clone(),
                 version: manifest.version.clone().unwrap_or(v.version),
                 properties,
@@ -86,9 +76,9 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
 
         storage
             .projects()
-            .create(ProjectRecord {
+            .create(msx_system::types::Project {
                 id: uuid::Uuid::new_v4(),
-                path: path.display().to_string(),
+                path: std::path::absolute(&path)?.display().to_string(),
                 name: manifest.name.clone(),
                 version: manifest.version.clone().unwrap_or("0.0.0".to_string()),
                 properties,
@@ -98,8 +88,15 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
             .await?
     };
 
+    let dir: std::path::PathBuf = dir.parse()?;
+
+    if !tokio::fs::try_exists(dir.join("projects")).await.unwrap_or_default() {
+        tokio::fs::create_dir(dir.join("projects")).await?;
+    }
+
+    let storage = Storage::connect(&dir, project.id).await?.into();
+
     Ok(Project {
-        path,
         manifest,
         project,
         scope,
@@ -111,9 +108,8 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
 
 #[allow(unused)]
 pub struct Project {
-    path: std::path::PathBuf,
     manifest: ProjectManifest,
-    project: ProjectRecord,
+    project: msx_system::types::Project,
     scope: std::sync::Arc<Scope>,
     storage: std::sync::Arc<Storage>,
     connections: std::sync::Arc<Connections>,
@@ -139,7 +135,7 @@ impl Project {
         self.extensions.values().map(|v| v.as_ref())
     }
 
-    pub async fn up(&self) -> Result<(), ComposeError> {
+    pub async fn up(&self) -> Result<(), Box<dyn std::error::Error>> {
         let mut context = Context::builder(&self.manifest.name);
 
         if let Some(version) = &self.manifest.version {
@@ -158,10 +154,11 @@ impl Project {
             };
 
             let resource = resource_extension.up(&context, manifest.clone()).await?;
-            let tenant = if let Some(existing) = self.storage.tenants().get_by_id(resource.tenant.id.parse()?).await? {
+            let tenant = if let Some(existing) = self.storage.system().tenants().get_by_id(resource.tenant.id.parse()?).await? {
                 self.storage
+                    .system()
                     .tenants()
-                    .update(TenantRecord {
+                    .update(msx_system::types::Tenant {
                         id: existing.id,
                         kind: resource.tenant.kind.to_string(),
                         name: resource.tenant.name,
@@ -173,8 +170,9 @@ impl Project {
                     .await?
             } else {
                 self.storage
+                    .system()
                     .tenants()
-                    .create(TenantRecord {
+                    .create(msx_system::types::Tenant {
                         id: resource.tenant.id.parse()?,
                         kind: resource.tenant.kind.to_string(),
                         name: resource.tenant.name,
@@ -186,14 +184,19 @@ impl Project {
                     .await?
             };
 
-            if let Some(existing) = self.storage.resources().get_by_name(self.project.id, name).await? {
+            if let Some(existing) = self
+                .storage
+                .workspace()
+                .resources()
+                .get_by_name(self.project.id, name)
+                .await?
+            {
                 self.storage
+                    .workspace()
                     .resources()
-                    .update(ResourceRecord {
+                    .update(msx_workspace::types::Resource {
                         id: existing.id,
                         tenant_id: tenant.id,
-                        project_id: existing.project_id,
-                        source: manifest.kind.extension.clone(),
                         kind: resource.kind.to_string(),
                         name: resource.name,
                         properties: resource.properties.clone(),
@@ -203,12 +206,11 @@ impl Project {
                     .await?;
             } else {
                 self.storage
+                    .workspace()
                     .resources()
-                    .create(ResourceRecord {
+                    .create(msx_workspace::types::Resource {
                         id: uuid::Uuid::new_v4(),
                         tenant_id: tenant.id,
-                        project_id: self.project.id,
-                        source: manifest.kind.extension.clone(),
                         kind: resource.kind.to_string(),
                         name: resource.name,
                         properties: resource.properties.clone(),
@@ -222,7 +224,7 @@ impl Project {
         Ok(())
     }
 
-    pub async fn down(&self) -> Result<(), ComposeError> {
+    pub async fn down(&self) -> Result<(), Box<dyn std::error::Error>> {
         let mut context = Context::builder(&self.manifest.name);
 
         if let Some(version) = &self.manifest.version {
@@ -240,11 +242,17 @@ impl Project {
                 return Err(ExtensionError::incompatible(name, "resource").into());
             };
 
-            let Some(resource) = self.storage.resources().get_by_name(self.project.id, name).await? else {
+            let Some(resource) = self
+                .storage
+                .workspace()
+                .resources()
+                .get_by_name(self.project.id, name)
+                .await?
+            else {
                 return Err(ResourceError::not_found(name).into());
             };
 
-            let Some(tenant) = self.storage.tenants().get_by_id(resource.tenant_id).await? else {
+            let Some(tenant) = self.storage.system().tenants().get_by_id(resource.tenant_id).await? else {
                 return Err(ResourceError::tenant_not_found(name, resource.tenant_id).into());
             };
 

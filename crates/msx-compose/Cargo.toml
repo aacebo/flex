@@ -13,6 +13,9 @@ workspace = true
 
 [dependencies]
 msx-core = { workspace = true }
+msx-system = { workspace = true }
+msx-workspace = { workspace = true }
+
 uuid = { workspace = true }
 time = { workspace = true }
 serde = { workspace = true }
@@ -21,7 +24,6 @@ serde_json = { workspace = true }
 indexmap = { workspace = true }
 tokio = { workspace = true, features = ["fs"] }
 minijinja = { workspace = true }
-sqlx = { workspace = true }
 
 glob = { version = "0.3" }
 dirs = { version = "7" }

@@ -31,8 +31,8 @@ suspicious_else_formatting = "allow"
 
 # Crates
 msx-core = { path = "crates/msx-core", version = "0.0.0" }
-msx-global = { path = "crates/msx-global", version = "0.0.0" }
-msx-project = { path = "crates/msx-project", version = "0.0.0" }
+msx-system = { path = "crates/msx-system", version = "0.0.0" }
+msx-workspace = { path = "crates/msx-workspace", version = "0.0.0" }
 msx-compose = { path = "crates/msx-compose", version = "0.0.0" }
 
 # Extensions

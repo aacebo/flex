@@ -1,4 +1,4 @@
-use crate::ComposeError;
+use crate::types;
 
 #[derive(Clone)]
 pub struct ResourceStorage {
@@ -10,39 +10,33 @@ impl ResourceStorage {
         Self { pool }
     }
 
-    pub async fn get_by_project_id(&self, project_id: uuid::Uuid) -> Result<Vec<ResourceRecord>, ComposeError> {
+    pub async fn get(&self) -> Result<Vec<types::Resource>, sqlx::Error> {
         let records = sqlx::query_as(
             r#"
             SELECT
                 id,
                 tenant_id,
-                project_id,
-                source,
                 name,
                 type,
                 properties,
                 created_at,
                 updated_at
             FROM resources
-            WHERE project_id = $1
             ORDER BY created_at DESC
             "#,
         )
-        .bind(project_id)
         .fetch_all(self.pool.as_ref())
         .await?;
 
         Ok(records)
     }
 
-    pub async fn get_by_tenant_id(&self, tenant_id: uuid::Uuid) -> Result<Vec<ResourceRecord>, ComposeError> {
+    pub async fn get_by_tenant_id(&self, tenant_id: uuid::Uuid) -> Result<Vec<types::Resource>, sqlx::Error> {
         let records = sqlx::query_as(
             r#"
             SELECT
                 id,
                 tenant_id,
-                project_id,
-                source,
                 name,
                 type,
                 properties,
@@ -60,14 +54,12 @@ impl ResourceStorage {
         Ok(records)
     }
 
-    pub async fn get_by_id(&self, id: uuid::Uuid) -> Result<Option<ResourceRecord>, ComposeError> {
+    pub async fn get_by_id(&self, id: uuid::Uuid) -> Result<Option<types::Resource>, sqlx::Error> {
         let record = sqlx::query_as(
             r#"
             SELECT
                 id,
                 tenant_id,
-                project_id,
-                source,
                 name,
                 type,
                 properties,
@@ -84,24 +76,22 @@ impl ResourceStorage {
         Ok(record)
     }
 
-    pub async fn get_by_name(&self, project_id: uuid::Uuid, name: &str) -> Result<Option<ResourceRecord>, ComposeError> {
+    pub async fn get_by_name(&self, tenant_id: uuid::Uuid, name: &str) -> Result<Option<types::Resource>, sqlx::Error> {
         let record = sqlx::query_as(
             r#"
             SELECT
                 id,
                 tenant_id,
-                project_id,
-                source,
                 name,
                 type,
                 properties,
                 created_at,
                 updated_at
             FROM resources
-            WHERE project_id = $1 AND name = $2
+            WHERE tenant_id = $1 AND name = $2
             "#,
         )
-        .bind(project_id)
+        .bind(tenant_id)
         .bind(name)
         .fetch_optional(self.pool.as_ref())
         .await?;
@@ -109,14 +99,12 @@ impl ResourceStorage {
         Ok(record)
     }
 
-    pub async fn create(&self, record: ResourceRecord) -> Result<ResourceRecord, ComposeError> {
+    pub async fn create(&self, record: types::Resource) -> Result<types::Resource, sqlx::Error> {
         let record = sqlx::query_as(
             r#"
             INSERT INTO resources (
                 id,
                 tenant_id,
-                project_id,
-                source,
                 name,
                 type,
                 properties,
@@ -129,13 +117,10 @@ impl ResourceStorage {
                 $4,
                 $5,
                 $6,
-                $7,
-                $8
+                $7
             ) RETURNING
                 id,
                 tenant_id,
-                project_id,
-                source,
                 name,
                 type,
                 properties,
@@ -145,11 +130,9 @@ impl ResourceStorage {
         )
         .bind(record.id)
         .bind(record.tenant_id)
-        .bind(record.project_id)
-        .bind(&record.source)
         .bind(&record.name)
         .bind(&record.kind)
-        .bind(serde_json::to_string(&record.properties)?)
+        .bind(serde_json::Value::Object(record.properties))
         .bind(record.created_at)
         .bind(record.updated_at)
         .fetch_one(self.pool.as_ref())
@@ -158,7 +141,7 @@ impl ResourceStorage {
         Ok(record)
     }
 
-    pub async fn update(&self, record: ResourceRecord) -> Result<ResourceRecord, ComposeError> {
+    pub async fn update(&self, record: types::Resource) -> Result<types::Resource, sqlx::Error> {
         let record = sqlx::query_as(
             r#"
             UPDATE resources SET
@@ -169,8 +152,6 @@ impl ResourceStorage {
             RETURNING
                 id,
                 tenant_id,
-                project_id,
-                source,
                 name,
                 type,
                 properties,
@@ -180,7 +161,7 @@ impl ResourceStorage {
         )
         .bind(record.id)
         .bind(&record.name)
-        .bind(serde_json::to_string(&record.properties)?)
+        .bind(serde_json::Value::Object(record.properties))
         .bind(record.updated_at)
         .fetch_one(self.pool.as_ref())
         .await?;
@@ -188,7 +169,7 @@ impl ResourceStorage {
         Ok(record)
     }
 
-    pub async fn delete(&self, id: uuid::Uuid) -> Result<(), ComposeError> {
+    pub async fn delete(&self, id: uuid::Uuid) -> Result<(), sqlx::Error> {
         sqlx::query(
             r#"
             DELETE FROM resources
@@ -201,19 +182,4 @@ impl ResourceStorage {
 
         Ok(())
     }
-}
-
-#[derive(Debug, Clone, sqlx::FromRow)]
-pub struct ResourceRecord {
-    pub id: uuid::Uuid,
-    pub tenant_id: uuid::Uuid,
-    pub project_id: uuid::Uuid,
-    pub source: String,
-    pub name: String,
-    #[sqlx(rename = "type")]
-    pub kind: String,
-    #[sqlx(json)]
-    pub properties: serde_json::Map<String, serde_json::Value>,
-    pub created_at: time::OffsetDateTime,
-    pub updated_at: time::OffsetDateTime,
 }

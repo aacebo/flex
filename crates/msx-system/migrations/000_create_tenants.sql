@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS tenants (
+    id          TEXT            PRIMARY KEY,
+    type        TEXT            NOT NULL, -- azure, gcloud, aws, etc...
+    name        TEXT            NOT NULL,
+    domain      TEXT,
+    properties  TEXT            NOT NULL CHECK (json_valid(properties)),
+    created_at  DATETIME        NOT NULL,
+    updated_at  DATETIME        NOT NULL
+);

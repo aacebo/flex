@@ -1,27 +1,27 @@
-use crate::ComposeError;
+use crate::types;
 
 #[derive(Clone)]
-pub struct ProjectStorage {
+pub struct TenantStorage {
     pool: std::sync::Arc<sqlx::SqlitePool>,
 }
 
-impl ProjectStorage {
+impl TenantStorage {
     pub fn new(pool: std::sync::Arc<sqlx::SqlitePool>) -> Self {
         Self { pool }
     }
 
-    pub async fn get(&self) -> Result<Vec<ProjectRecord>, ComposeError> {
+    pub async fn get(&self) -> Result<Vec<types::Tenant>, sqlx::Error> {
         let records = sqlx::query_as(
             r#"
             SELECT
                 id,
-                path,
+                type,
                 name,
-                version,
+                domain,
                 properties,
                 created_at,
                 updated_at
-            FROM projects
+            FROM tenants
             ORDER BY created_at DESC
             "#,
         )
@@ -31,18 +31,18 @@ impl ProjectStorage {
         Ok(records)
     }
 
-    pub async fn get_by_id(&self, id: uuid::Uuid) -> Result<Option<ProjectRecord>, ComposeError> {
+    pub async fn get_by_id(&self, id: uuid::Uuid) -> Result<Option<types::Tenant>, sqlx::Error> {
         let record = sqlx::query_as(
             r#"
             SELECT
                 id,
-                path,
+                type,
                 name,
-                version,
+                domain,
                 properties,
                 created_at,
                 updated_at
-            FROM projects
+            FROM tenants
             WHERE id = $1
             "#,
         )
@@ -53,20 +53,20 @@ impl ProjectStorage {
         Ok(record)
     }
 
-    pub async fn get_by_path(&self, path: impl Into<std::path::PathBuf>) -> Result<Option<ProjectRecord>, ComposeError> {
+    pub async fn get_by_path(&self, path: impl Into<std::path::PathBuf>) -> Result<Option<types::Tenant>, sqlx::Error> {
         let path = path.into();
         let path = path.display().to_string();
         let record = sqlx::query_as(
             r#"
             SELECT
                 id,
-                path,
+                type,
                 name,
-                version,
+                domain,
                 properties,
                 created_at,
                 updated_at
-            FROM projects
+            FROM tenants
             WHERE path = $1
             "#,
         )
@@ -77,14 +77,14 @@ impl ProjectStorage {
         Ok(record)
     }
 
-    pub async fn create(&self, record: ProjectRecord) -> Result<ProjectRecord, ComposeError> {
+    pub async fn create(&self, record: types::Tenant) -> Result<types::Tenant, sqlx::Error> {
         let record = sqlx::query_as(
             r#"
-            INSERT INTO projects (
+            INSERT INTO tenants (
                 id,
-                path,
+                type,
                 name,
-                version,
+                domain,
                 properties,
                 created_at,
                 updated_at
@@ -98,19 +98,19 @@ impl ProjectStorage {
                 $7
             ) RETURNING
                 id,
-                path,
+                type,
                 name,
-                version,
+                domain,
                 properties,
                 created_at,
                 updated_at
             "#,
         )
         .bind(record.id)
-        .bind(&record.path)
+        .bind(record.kind)
         .bind(&record.name)
-        .bind(&record.version)
-        .bind(serde_json::to_string(&record.properties)?)
+        .bind(&record.domain)
+        .bind(serde_json::Value::Object(record.properties))
         .bind(record.created_at)
         .bind(record.updated_at)
         .fetch_one(self.pool.as_ref())
@@ -119,20 +119,20 @@ impl ProjectStorage {
         Ok(record)
     }
 
-    pub async fn update(&self, record: ProjectRecord) -> Result<ProjectRecord, ComposeError> {
+    pub async fn update(&self, record: types::Tenant) -> Result<types::Tenant, sqlx::Error> {
         let record = sqlx::query_as(
             r#"
-            UPDATE projects SET
+            UPDATE tenants SET
                 name = $2,
-                version = $3,
+                domain = $3,
                 properties = $4,
                 updated_at = $5
             WHERE id = $1
             RETURNING
                 id,
-                path,
+                type,
                 name,
-                version,
+                domain,
                 properties,
                 created_at,
                 updated_at
@@ -140,8 +140,8 @@ impl ProjectStorage {
         )
         .bind(record.id)
         .bind(&record.name)
-        .bind(&record.version)
-        .bind(serde_json::to_string(&record.properties)?)
+        .bind(&record.domain)
+        .bind(serde_json::Value::Object(record.properties))
         .bind(record.updated_at)
         .fetch_one(self.pool.as_ref())
         .await?;
@@ -149,10 +149,10 @@ impl ProjectStorage {
         Ok(record)
     }
 
-    pub async fn delete(&self, id: uuid::Uuid) -> Result<(), ComposeError> {
+    pub async fn delete(&self, id: uuid::Uuid) -> Result<(), sqlx::Error> {
         sqlx::query(
             r#"
-            DELETE FROM projects
+            DELETE FROM tenants
             WHERE id = $1
             "#,
         )
@@ -162,16 +162,4 @@ impl ProjectStorage {
 
         Ok(())
     }
-}
-
-#[derive(Debug, Clone, sqlx::FromRow)]
-pub struct ProjectRecord {
-    pub id: uuid::Uuid,
-    pub path: String,
-    pub name: String,
-    pub version: String,
-    #[sqlx(json)]
-    pub properties: serde_json::Map<String, serde_json::Value>,
-    pub created_at: time::OffsetDateTime,
-    pub updated_at: time::OffsetDateTime,
 }
