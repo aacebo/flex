@@ -1,5 +1,6 @@
 CREATE TABLE IF NOT EXISTS tenants (
     id          TEXT            PRIMARY KEY,
+    external_id TEXT            NOT NULL UNIQUE,
     provider    TEXT            NOT NULL, -- azure, gcloud, aws, etc...
     name        TEXT            NOT NULL,
     domain      TEXT,

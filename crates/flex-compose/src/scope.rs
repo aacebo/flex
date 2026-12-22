@@ -1,7 +1,5 @@
 use minijinja::value::ObjectExt;
 
-use crate::CoreError;
-
 #[derive(Debug, Clone)]
 pub struct Scope {
     /// the parent scope if one exists
@@ -19,13 +17,16 @@ impl Scope {
         }
     }
 
-    pub fn get(&self, key: impl AsRef<str>) -> Result<minijinja::Value, CoreError> {
+    pub fn get(&self, key: impl AsRef<str>) -> Result<minijinja::Value, minijinja::Error> {
         let key: minijinja::Value = key.as_ref().into();
         Ok(self.value.get_item(&key)?)
     }
 
     /// create a nested child scope
-    pub fn child(self: &std::sync::Arc<Self>, key: impl Into<minijinja::Value>) -> Result<std::sync::Arc<Self>, CoreError> {
+    pub fn child(
+        self: &std::sync::Arc<Self>,
+        key: impl Into<minijinja::Value>,
+    ) -> Result<std::sync::Arc<Self>, minijinja::Error> {
         let key = key.into();
         let value = self.value.get_item(&key)?;
 
@@ -36,7 +37,7 @@ impl Scope {
     }
 
     /// render a template string in the current scope
-    pub fn render(self: &std::sync::Arc<Self>, src: &str) -> Result<String, Box<dyn std::error::Error>> {
+    pub fn render(self: &std::sync::Arc<Self>, src: &str) -> Result<String, minijinja::Error> {
         let mut env = minijinja::Environment::new();
 
         env.set_auto_escape_callback(|_| minijinja::AutoEscape::Json);

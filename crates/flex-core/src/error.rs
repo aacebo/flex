@@ -65,12 +65,6 @@ impl From<serde_json::Error> for CoreError {
     }
 }
 
-impl From<minijinja::Error> for CoreError {
-    fn from(error: minijinja::Error) -> Self {
-        Self::from_error(error)
-    }
-}
-
 impl From<Box<dyn std::error::Error>> for CoreError {
     fn from(error: Box<dyn std::error::Error>) -> Self {
         Self::from_error(error)

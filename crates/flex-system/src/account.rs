@@ -11,11 +11,12 @@ impl AccountStorage {
     }
 
     pub async fn get_by_tenant_id(&self, tenant_id: uuid::Uuid) -> Result<Vec<types::Account>, sqlx::Error> {
-        let records = sqlx::query_as(
+        sqlx::query_as(
             r#"
             SELECT
                 id,
                 tenant_id,
+                external_id,
                 name,
                 url,
                 properties,
@@ -28,17 +29,16 @@ impl AccountStorage {
         )
         .bind(tenant_id)
         .fetch_all(self.pool.as_ref())
-        .await?;
-
-        Ok(records)
+        .await
     }
 
     pub async fn get_by_id(&self, id: uuid::Uuid) -> Result<Option<types::Account>, sqlx::Error> {
-        let record = sqlx::query_as(
+        sqlx::query_as(
             r#"
             SELECT
                 id,
                 tenant_id,
+                external_id,
                 name,
                 url,
                 properties,
@@ -50,17 +50,42 @@ impl AccountStorage {
         )
         .bind(id)
         .fetch_optional(self.pool.as_ref())
-        .await?;
-
-        Ok(record)
+        .await
     }
 
-    pub async fn get_by_name(&self, tenant_id: uuid::Uuid, name: &str) -> Result<Option<types::Account>, sqlx::Error> {
-        let record = sqlx::query_as(
+    pub async fn get_by_external_id(
+        &self,
+        tenant_id: uuid::Uuid,
+        external_id: &str,
+    ) -> Result<Option<types::Account>, sqlx::Error> {
+        sqlx::query_as(
             r#"
             SELECT
                 id,
                 tenant_id,
+                external_id,
+                name,
+                url,
+                properties,
+                created_at,
+                updated_at
+            FROM accounts
+            WHERE tenant_id = $1 AND external_id = $2
+            "#,
+        )
+        .bind(tenant_id)
+        .bind(external_id)
+        .fetch_optional(self.pool.as_ref())
+        .await
+    }
+
+    pub async fn get_by_name(&self, tenant_id: uuid::Uuid, name: &str) -> Result<Option<types::Account>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            SELECT
+                id,
+                tenant_id,
+                external_id,
                 name,
                 url,
                 properties,
@@ -73,17 +98,16 @@ impl AccountStorage {
         .bind(tenant_id)
         .bind(name)
         .fetch_optional(self.pool.as_ref())
-        .await?;
-
-        Ok(record)
+        .await
     }
 
-    pub async fn create(&self, record: types::Account) -> Result<types::Account, sqlx::Error> {
-        let record = sqlx::query_as(
+    pub async fn create(&self, args: AccountCreate<'_>) -> Result<types::Account, sqlx::Error> {
+        sqlx::query_as(
             r#"
             INSERT INTO accounts (
                 id,
                 tenant_id,
+                external_id,
                 name,
                 url,
                 properties,
@@ -96,10 +120,12 @@ impl AccountStorage {
                 $4,
                 $5,
                 $6,
-                $7
+                $7,
+                $8
             ) RETURNING
                 id,
                 tenant_id,
+                external_id,
                 name,
                 url,
                 properties,
@@ -107,21 +133,37 @@ impl AccountStorage {
                 updated_at
             "#,
         )
-        .bind(record.id)
-        .bind(record.tenant_id)
-        .bind(&record.name)
-        .bind(&record.url)
-        .bind(serde_json::Value::Object(record.properties))
-        .bind(record.created_at)
-        .bind(record.updated_at)
+        .bind(uuid::Uuid::new_v4())
+        .bind(args.tenant_id)
+        .bind(args.external_id)
+        .bind(args.name)
+        .bind(args.url)
+        .bind(sqlx::types::Json(args.properties.cloned().unwrap_or_default()))
+        .bind(time::OffsetDateTime::now_utc())
+        .bind(time::OffsetDateTime::now_utc())
         .fetch_one(self.pool.as_ref())
-        .await?;
-
-        Ok(record)
+        .await
     }
 
-    pub async fn update(&self, record: types::Account) -> Result<types::Account, sqlx::Error> {
-        let record = sqlx::query_as(
+    pub async fn update(&self, id: uuid::Uuid, args: AccountUpdate<'_>) -> Result<types::Account, sqlx::Error> {
+        let record = self.get_by_id(id).await?.ok_or_else(|| sqlx::Error::RowNotFound)?;
+        let mut name = record.name.as_ref();
+        let mut url = record.url.as_deref();
+        let mut properties = &record.properties;
+
+        if let Some(v) = args.name {
+            name = v;
+        }
+
+        if let Some(v) = args.url {
+            url = Some(v);
+        }
+
+        if let Some(v) = args.properties {
+            properties = v;
+        }
+
+        sqlx::query_as(
             r#"
             UPDATE accounts SET
                 name = $2,
@@ -132,6 +174,7 @@ impl AccountStorage {
             RETURNING
                 id,
                 tenant_id,
+                external_id,
                 name,
                 url,
                 properties,
@@ -139,15 +182,13 @@ impl AccountStorage {
                 updated_at
             "#,
         )
-        .bind(record.id)
-        .bind(&record.name)
-        .bind(&record.url)
-        .bind(serde_json::Value::Object(record.properties))
-        .bind(record.updated_at)
+        .bind(id)
+        .bind(name)
+        .bind(url)
+        .bind(sqlx::types::Json(properties))
+        .bind(time::OffsetDateTime::now_utc())
         .fetch_one(self.pool.as_ref())
-        .await?;
-
-        Ok(record)
+        .await
     }
 
     pub async fn delete(&self, id: uuid::Uuid) -> Result<(), sqlx::Error> {
@@ -163,4 +204,19 @@ impl AccountStorage {
 
         Ok(())
     }
+}
+
+pub struct AccountCreate<'a> {
+    pub tenant_id: uuid::Uuid,
+    pub external_id: &'a str,
+    pub name: &'a str,
+    pub url: Option<&'a str>,
+    pub properties: Option<&'a serde_json::Map<String, serde_json::Value>>,
+}
+
+#[derive(Default)]
+pub struct AccountUpdate<'a> {
+    pub name: Option<&'a str>,
+    pub url: Option<&'a str>,
+    pub properties: Option<&'a serde_json::Map<String, serde_json::Value>>,
 }

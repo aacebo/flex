@@ -2,6 +2,7 @@
 pub struct Resource {
     pub id: uuid::Uuid,
     pub account_id: uuid::Uuid,
+    pub external_id: String,
     pub name: String,
 
     #[sqlx(rename = "type")]

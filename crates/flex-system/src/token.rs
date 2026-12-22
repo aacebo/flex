@@ -11,7 +11,7 @@ impl TokenStorage {
     }
 
     pub async fn get_by_account_id(&self, account_id: uuid::Uuid) -> Result<Vec<types::Token>, sqlx::Error> {
-        let records = sqlx::query_as(
+        sqlx::query_as(
             r#"
             SELECT
                 id,
@@ -31,13 +31,11 @@ impl TokenStorage {
         )
         .bind(account_id)
         .fetch_all(self.pool.as_ref())
-        .await?;
-
-        Ok(records)
+        .await
     }
 
     pub async fn get_by_id(&self, id: uuid::Uuid) -> Result<Option<types::Token>, sqlx::Error> {
-        let record = sqlx::query_as(
+        sqlx::query_as(
             r#"
             SELECT
                 id,
@@ -56,13 +54,11 @@ impl TokenStorage {
         )
         .bind(id)
         .fetch_optional(self.pool.as_ref())
-        .await?;
-
-        Ok(record)
+        .await
     }
 
-    pub async fn create(&self, record: types::Token) -> Result<types::Token, sqlx::Error> {
-        let record = sqlx::query_as(
+    pub async fn create(&self, args: TokenCreate<'_>) -> Result<types::Token, sqlx::Error> {
+        sqlx::query_as(
             r#"
             INSERT INTO tokens (
                 id,
@@ -99,24 +95,44 @@ impl TokenStorage {
                 updated_at
             "#,
         )
-        .bind(record.id)
-        .bind(record.account_id)
-        .bind(&record.client_id)
-        .bind(&record.audience)
-        .bind(serde_json::Value::Array(record.scopes))
-        .bind(&record.access_token)
-        .bind(&record.refresh_token)
-        .bind(record.expires_at)
-        .bind(record.created_at)
-        .bind(record.updated_at)
+        .bind(uuid::Uuid::new_v4())
+        .bind(args.account_id)
+        .bind(args.client_id)
+        .bind(args.audience)
+        .bind(sqlx::types::Json(args.scopes))
+        .bind(args.access_token)
+        .bind(args.refresh_token)
+        .bind(args.expires_at)
+        .bind(time::OffsetDateTime::now_utc())
+        .bind(time::OffsetDateTime::now_utc())
         .fetch_one(self.pool.as_ref())
-        .await?;
-
-        Ok(record)
+        .await
     }
 
-    pub async fn update(&self, record: types::Token) -> Result<types::Token, sqlx::Error> {
-        let record = sqlx::query_as(
+    pub async fn update(&self, id: uuid::Uuid, args: TokenUpdate<'_>) -> Result<types::Token, sqlx::Error> {
+        let record = self.get_by_id(id).await?.ok_or_else(|| sqlx::Error::RowNotFound)?;
+        let mut scopes = record.scopes.as_slice();
+        let mut access_token = record.access_token.as_ref();
+        let mut refresh_token = record.refresh_token.as_deref();
+        let mut expires_at = record.expires_at;
+
+        if let Some(v) = args.scopes {
+            scopes = v;
+        }
+
+        if let Some(v) = args.access_token {
+            access_token = v;
+        }
+
+        if let Some(v) = args.refresh_token {
+            refresh_token = Some(v);
+        }
+
+        if let Some(v) = args.expires_at {
+            expires_at = Some(v);
+        }
+
+        sqlx::query_as(
             r#"
             UPDATE tokens SET
                 scopes = $2,
@@ -138,16 +154,14 @@ impl TokenStorage {
                 updated_at
             "#,
         )
-        .bind(record.id)
-        .bind(serde_json::Value::Array(record.scopes))
-        .bind(&record.access_token)
-        .bind(&record.refresh_token)
-        .bind(record.expires_at)
-        .bind(record.updated_at)
+        .bind(id)
+        .bind(sqlx::types::Json(scopes))
+        .bind(access_token)
+        .bind(refresh_token)
+        .bind(expires_at)
+        .bind(time::OffsetDateTime::now_utc())
         .fetch_one(self.pool.as_ref())
-        .await?;
-
-        Ok(record)
+        .await
     }
 
     pub async fn delete(&self, id: uuid::Uuid) -> Result<(), sqlx::Error> {
@@ -163,4 +177,22 @@ impl TokenStorage {
 
         Ok(())
     }
+}
+
+pub struct TokenCreate<'a> {
+    pub account_id: uuid::Uuid,
+    pub client_id: &'a str,
+    pub audience: &'a str,
+    pub scopes: &'a [String],
+    pub access_token: Option<&'a str>,
+    pub refresh_token: Option<&'a str>,
+    pub expires_at: Option<time::OffsetDateTime>,
+}
+
+#[derive(Default)]
+pub struct TokenUpdate<'a> {
+    pub scopes: Option<&'a [String]>,
+    pub access_token: Option<&'a str>,
+    pub refresh_token: Option<&'a str>,
+    pub expires_at: Option<time::OffsetDateTime>,
 }

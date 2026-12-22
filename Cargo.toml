@@ -48,6 +48,7 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls", "j
 tokio = { version = "1" }
 time = { version = "0.3", features = ["serde"] }
 uuid = { version = "1", features = ["serde", "v4"] }
+thiserror = { version = "2" }
 indexmap = { version = "2", features = ["serde"] }
 async-trait = { version = "0.1" }
 minijinja = { version = "3", features = ["serde", "json", "preserve_order"] }

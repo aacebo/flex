@@ -1,5 +1,3 @@
-use flex_core::{CoreError, ResourceManifest};
-
 pub trait Merge {
     fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>>;
 }
@@ -47,19 +45,6 @@ impl Merge for serde_json::Map<String, serde_json::Value> {
             }
         }
 
-        Ok(())
-    }
-}
-
-impl Merge for ResourceManifest {
-    fn merge(&mut self, other: Self) -> Result<(), Box<dyn std::error::Error>> {
-        if self.kind != other.kind {
-            return Err(CoreError::from_message("invalid resource type").into());
-        }
-
-        self.id = other.id.or(self.id.clone());
-        self.name = other.name;
-        self.properties.merge(other.properties)?;
         Ok(())
     }
 }

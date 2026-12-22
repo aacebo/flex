@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS tokens (
     scopes          TEXT            NOT NULL CHECK (json_valid(scopes) AND json_type(scopes) = 'array'),
     access_token    TEXT            NOT NULL,
     refresh_token   TEXT,
-    expires_at      DATETIME        NOT NULL,
+    expires_at      DATETIME,
     created_at      DATETIME        NOT NULL,
     updated_at      DATETIME        NOT NULL
 );

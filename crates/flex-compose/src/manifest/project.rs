@@ -1,0 +1,24 @@
+use crate::{Manifest, Scope};
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct ProjectManifest {
+    pub name: String,
+
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+
+    #[serde(flatten)]
+    pub properties: Manifest,
+}
+
+impl ProjectManifest {
+    pub fn scope(&self) -> std::sync::Arc<Scope> {
+        let value = minijinja::context! {
+            name => &self.name,
+            version => &self.version,
+            resources => minijinja::Value::from(minijinja::value::Serde(&self.properties.resources))
+        };
+
+        Scope::new(value).into()
+    }
+}

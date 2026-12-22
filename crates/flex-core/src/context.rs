@@ -1,25 +1,16 @@
-use crate::{Connections, Scope};
+use crate::CoreError;
 
 #[derive(Debug, Clone)]
 pub struct Context {
     project: String,
     version: Option<String>,
-    scope: std::sync::Arc<Scope>,
-    connections: std::sync::Arc<Connections>,
+    tenant_id: String,
+    account_id: String,
 }
 
 impl Context {
-    pub fn new(project: impl std::fmt::Display) -> Self {
-        Context {
-            project: project.to_string(),
-            version: None,
-            scope: Default::default(),
-            connections: Default::default(),
-        }
-    }
-
-    pub fn builder(project: impl std::fmt::Display) -> ContextBuilder {
-        ContextBuilder::new(project)
+    pub fn builder() -> ContextBuilder {
+        ContextBuilder::default()
     }
 
     pub fn project(&self) -> &str {
@@ -30,30 +21,27 @@ impl Context {
         self.version.as_deref()
     }
 
-    pub fn scope(&self) -> &std::sync::Arc<Scope> {
-        &self.scope
+    pub fn tenant_id(&self) -> &str {
+        &self.tenant_id
     }
 
-    pub fn connections(&self) -> &std::sync::Arc<Connections> {
-        &self.connections
+    pub fn account_id(&self) -> &str {
+        &self.account_id
     }
 }
 
+#[derive(Default)]
 pub struct ContextBuilder {
-    project: String,
+    project: Option<String>,
     version: Option<String>,
-    scope: std::sync::Arc<Scope>,
-    connections: std::sync::Arc<Connections>,
+    tenant_id: Option<String>,
+    account_id: Option<String>,
 }
 
 impl ContextBuilder {
-    pub fn new(project: impl std::fmt::Display) -> Self {
-        Self {
-            project: project.to_string(),
-            version: None,
-            scope: Default::default(),
-            connections: Default::default(),
-        }
+    pub fn project(mut self, name: impl std::fmt::Display) -> Self {
+        self.project = Some(name.to_string());
+        self
     }
 
     pub fn version(mut self, version: impl std::fmt::Display) -> Self {
@@ -61,22 +49,22 @@ impl ContextBuilder {
         self
     }
 
-    pub fn scope(mut self, scope: std::sync::Arc<Scope>) -> Self {
-        self.scope = scope;
+    pub fn tenant(mut self, tenant_id: impl std::fmt::Display) -> Self {
+        self.tenant_id = Some(tenant_id.to_string());
         self
     }
 
-    pub fn connections(mut self, connections: std::sync::Arc<Connections>) -> Self {
-        self.connections = connections;
+    pub fn account(mut self, account_id: impl std::fmt::Display) -> Self {
+        self.account_id = Some(account_id.to_string());
         self
     }
 
-    pub fn build(self) -> Context {
-        Context {
-            project: self.project,
+    pub fn try_build(self) -> Result<Context, CoreError> {
+        Ok(Context {
+            project: self.project.ok_or(CoreError::from_message("project is required"))?,
             version: self.version,
-            scope: self.scope,
-            connections: self.connections,
-        }
+            tenant_id: self.tenant_id.ok_or(CoreError::from_message("tenant_id is required"))?,
+            account_id: self.account_id.ok_or(CoreError::from_message("account_id is required"))?,
+        })
     }
 }

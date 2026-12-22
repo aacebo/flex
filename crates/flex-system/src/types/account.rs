@@ -2,6 +2,7 @@
 pub struct Account {
     pub id: uuid::Uuid,
     pub tenant_id: uuid::Uuid,
+    pub external_id: String,
     pub name: String,
     pub url: Option<String>,
 

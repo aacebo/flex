@@ -627,6 +627,7 @@ dependencies = [
  "minijinja",
  "serde",
  "serde_json",
+ "thiserror",
  "time",
  "tokio",
  "uuid",
@@ -638,11 +639,9 @@ name = "flex-core"
 version = "0.0.0"
 dependencies = [
  "async-trait",
- "minijinja",
  "reqwest",
  "serde",
  "serde_json",
- "time",
 ]
 
 [[package]]

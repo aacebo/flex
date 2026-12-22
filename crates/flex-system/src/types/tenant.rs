@@ -1,6 +1,7 @@
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Tenant {
     pub id: uuid::Uuid,
+    pub external_id: String,
     pub provider: Provider,
     pub name: String,
     pub domain: Option<String>,

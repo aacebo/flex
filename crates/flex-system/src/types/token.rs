@@ -5,10 +5,10 @@ pub struct Token {
     pub client_id: String,
     pub audience: String,
     #[sqlx(json)]
-    pub scopes: Vec<serde_json::Value>,
+    pub scopes: sqlx::types::Json<Vec<String>>,
     pub access_token: String,
     pub refresh_token: Option<String>,
-    pub expires_at: time::OffsetDateTime,
+    pub expires_at: Option<time::OffsetDateTime>,
     pub created_at: time::OffsetDateTime,
     pub updated_at: time::OffsetDateTime,
 }

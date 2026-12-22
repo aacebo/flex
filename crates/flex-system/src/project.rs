@@ -11,7 +11,7 @@ impl ProjectStorage {
     }
 
     pub async fn get(&self) -> Result<Vec<types::Project>, sqlx::Error> {
-        let records = sqlx::query_as(
+        sqlx::query_as(
             r#"
             SELECT
                 id,
@@ -26,13 +26,11 @@ impl ProjectStorage {
             "#,
         )
         .fetch_all(self.pool.as_ref())
-        .await?;
-
-        Ok(records)
+        .await
     }
 
     pub async fn get_by_id(&self, id: uuid::Uuid) -> Result<Option<types::Project>, sqlx::Error> {
-        let record = sqlx::query_as(
+        sqlx::query_as(
             r#"
             SELECT
                 id,
@@ -48,15 +46,14 @@ impl ProjectStorage {
         )
         .bind(id)
         .fetch_optional(self.pool.as_ref())
-        .await?;
-
-        Ok(record)
+        .await
     }
 
     pub async fn get_by_path(&self, path: impl Into<std::path::PathBuf>) -> Result<Option<types::Project>, sqlx::Error> {
         let path = path.into();
         let path = path.display().to_string();
-        let record = sqlx::query_as(
+
+        sqlx::query_as(
             r#"
             SELECT
                 id,
@@ -72,13 +69,11 @@ impl ProjectStorage {
         )
         .bind(path)
         .fetch_optional(self.pool.as_ref())
-        .await?;
-
-        Ok(record)
+        .await
     }
 
-    pub async fn create(&self, record: types::Project) -> Result<types::Project, sqlx::Error> {
-        let record = sqlx::query_as(
+    pub async fn create(&self, args: ProjectCreate<'_>) -> Result<types::Project, sqlx::Error> {
+        sqlx::query_as(
             r#"
             INSERT INTO projects (
                 id,
@@ -106,21 +101,36 @@ impl ProjectStorage {
                 updated_at
             "#,
         )
-        .bind(record.id)
-        .bind(&record.path)
-        .bind(&record.name)
-        .bind(&record.version)
-        .bind(serde_json::Value::Object(record.properties))
-        .bind(record.created_at)
-        .bind(record.updated_at)
+        .bind(uuid::Uuid::new_v4())
+        .bind(args.path)
+        .bind(args.name)
+        .bind(args.version.unwrap_or("0.0.0"))
+        .bind(sqlx::types::Json(args.properties.cloned().unwrap_or_default()))
+        .bind(time::OffsetDateTime::now_utc())
+        .bind(time::OffsetDateTime::now_utc())
         .fetch_one(self.pool.as_ref())
-        .await?;
-
-        Ok(record)
+        .await
     }
 
-    pub async fn update(&self, record: types::Project) -> Result<types::Project, sqlx::Error> {
-        let record = sqlx::query_as(
+    pub async fn update(&self, id: uuid::Uuid, args: ProjectUpdate<'_>) -> Result<types::Project, sqlx::Error> {
+        let record = self.get_by_id(id).await?.ok_or_else(|| sqlx::Error::RowNotFound)?;
+        let mut name = record.name.as_ref();
+        let mut version = record.version.as_ref();
+        let mut properties = &record.properties;
+
+        if let Some(v) = args.name {
+            name = v;
+        }
+
+        if let Some(v) = args.version {
+            version = v;
+        }
+
+        if let Some(v) = args.properties {
+            properties = v;
+        }
+
+        sqlx::query_as(
             r#"
             UPDATE projects SET
                 name = $2,
@@ -138,15 +148,13 @@ impl ProjectStorage {
                 updated_at
             "#,
         )
-        .bind(record.id)
-        .bind(&record.name)
-        .bind(&record.version)
-        .bind(serde_json::Value::Object(record.properties))
-        .bind(record.updated_at)
+        .bind(id)
+        .bind(name)
+        .bind(version)
+        .bind(sqlx::types::Json(properties))
+        .bind(time::OffsetDateTime::now_utc())
         .fetch_one(self.pool.as_ref())
-        .await?;
-
-        Ok(record)
+        .await
     }
 
     pub async fn delete(&self, id: uuid::Uuid) -> Result<(), sqlx::Error> {
@@ -162,4 +170,18 @@ impl ProjectStorage {
 
         Ok(())
     }
+}
+
+pub struct ProjectCreate<'a> {
+    pub path: &'a str,
+    pub name: &'a str,
+    pub version: Option<&'a str>,
+    pub properties: Option<&'a serde_json::Map<String, serde_json::Value>>,
+}
+
+#[derive(Default)]
+pub struct ProjectUpdate<'a> {
+    pub name: Option<&'a str>,
+    pub version: Option<&'a str>,
+    pub properties: Option<&'a serde_json::Map<String, serde_json::Value>>,
 }
