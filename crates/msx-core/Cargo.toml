@@ -12,9 +12,9 @@ include.workspace = true
 workspace = true
 
 [dependencies]
-serde = { workspace = true, features = ["derive"] }
+serde = { workspace = true }
 serde_json = { workspace = true }
 async-trait = { workspace = true }
-minijinja = { workspace = true, features = ["serde", "json", "preserve_order"] }
+minijinja = { workspace = true }
 time = { workspace = true }
-reqwest = { workspace = true, features = ["json"] }
+reqwest = { workspace = true }

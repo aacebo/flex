@@ -41,19 +41,19 @@ msx-entra = { path = "extensions/msx-entra", version = "0.0.0" }
 msx-teams = { path = "extensions/msx-teams", version = "0.0.0" }
 
 # External
-serde = { version = "1" }
-serde_json = { version = "1" }
-serde_yaml = { package = "yaml_serde", version = "0.10" }
-jsonschema = { version = "0.66" }
-azure_core = { version = "1" }
-azure_identity = { version = "1" }
-reqwest = { version = "0.13", default-features = false, features = ["rustls"] }
+azure_core = { version = "1", features = ["debug"] }
+azure_identity = { version = "1", features = ["tokio"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
 tokio = { version = "1" }
 time = { version = "0.3", features = ["serde"] }
 uuid = { version = "1", features = ["serde", "v4"] }
 indexmap = { version = "2", features = ["serde"] }
 async-trait = { version = "0.1" }
-minijinja = { version = "3" }
+minijinja = { version = "3", features = ["serde", "json", "preserve_order"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+serde_yaml = { package = "yaml_serde", version = "0.10" }
+sqlx = { version = "0.9", features = ["runtime-tokio", "migrate", "derive", "sqlite", "uuid", "time", "json"] }
 
 [package]
 name = "msx"

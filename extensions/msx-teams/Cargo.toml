@@ -13,10 +13,10 @@ workspace = true
 
 [dependencies]
 msx-core = { workspace = true }
-serde = { workspace = true, features = ["derive"] }
+serde = { workspace = true }
 serde_json = { workspace = true }
 async-trait = { workspace = true }
-azure_core = { workspace = true, features = ["debug"] }
-azure_identity = { workspace = true, features = ["tokio"] }
+azure_core = { workspace = true }
+azure_identity = { workspace = true }
 reqwest = { workspace = true }
 time = { workspace = true }
