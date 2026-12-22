@@ -9,7 +9,6 @@ pub struct Resource {
 
     #[sqlx(json)]
     pub properties: serde_json::Map<String, serde_json::Value>,
-
     pub created_at: time::OffsetDateTime,
     pub updated_at: time::OffsetDateTime,
 }

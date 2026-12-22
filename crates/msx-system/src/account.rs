@@ -1,0 +1,164 @@
+use crate::types;
+
+#[derive(Clone)]
+pub struct AccountStorage {
+    pool: std::sync::Arc<sqlx::SqlitePool>,
+}
+
+impl AccountStorage {
+    pub fn new(pool: std::sync::Arc<sqlx::SqlitePool>) -> Self {
+        Self { pool }
+    }
+
+    pub async fn get(&self) -> Result<Vec<types::Account>, sqlx::Error> {
+        let records = sqlx::query_as(
+            r#"
+            SELECT
+                id,
+                tenant_id,
+                name,
+                url,
+                properties,
+                created_at,
+                updated_at
+            FROM accounts
+            ORDER BY created_at DESC
+            "#,
+        )
+        .fetch_all(self.pool.as_ref())
+        .await?;
+
+        Ok(records)
+    }
+
+    pub async fn get_by_id(&self, id: uuid::Uuid) -> Result<Option<types::Account>, sqlx::Error> {
+        let record = sqlx::query_as(
+            r#"
+            SELECT
+                id,
+                tenant_id,
+                name,
+                url,
+                properties,
+                created_at,
+                updated_at
+            FROM accounts
+            WHERE id = $1
+            "#,
+        )
+        .bind(id)
+        .fetch_optional(self.pool.as_ref())
+        .await?;
+
+        Ok(record)
+    }
+
+    pub async fn get_by_name(&self, tenant_id: uuid::Uuid, name: &str) -> Result<Option<types::Account>, sqlx::Error> {
+        let record = sqlx::query_as(
+            r#"
+            SELECT
+                id,
+                tenant_id,
+                name,
+                url,
+                properties,
+                created_at,
+                updated_at
+            FROM accounts
+            WHERE tenant_id = $1 AND name = name
+            "#,
+        )
+        .bind(tenant_id)
+        .bind(name)
+        .fetch_optional(self.pool.as_ref())
+        .await?;
+
+        Ok(record)
+    }
+
+    pub async fn create(&self, record: types::Account) -> Result<types::Account, sqlx::Error> {
+        let record = sqlx::query_as(
+            r#"
+            INSERT INTO accounts (
+                id,
+                tenant_id,
+                name,
+                url,
+                properties,
+                created_at,
+                updated_at
+            ) VALUES (
+                $1,
+                $2,
+                $3,
+                $4,
+                $5,
+                $6,
+                $7
+            ) RETURNING
+                id,
+                tenant_id,
+                name,
+                url,
+                properties,
+                created_at,
+                updated_at
+            "#,
+        )
+        .bind(record.id)
+        .bind(record.tenant_id)
+        .bind(&record.name)
+        .bind(&record.url)
+        .bind(serde_json::Value::Object(record.properties))
+        .bind(record.created_at)
+        .bind(record.updated_at)
+        .fetch_one(self.pool.as_ref())
+        .await?;
+
+        Ok(record)
+    }
+
+    pub async fn update(&self, record: types::Account) -> Result<types::Account, sqlx::Error> {
+        let record = sqlx::query_as(
+            r#"
+            UPDATE accounts SET
+                name = $2,
+                url = $3,
+                properties = $4,
+                updated_at = $5
+            WHERE id = $1
+            RETURNING
+                id,
+                tenant_id,
+                name,
+                url,
+                properties,
+                created_at,
+                updated_at
+            "#,
+        )
+        .bind(record.id)
+        .bind(&record.name)
+        .bind(&record.url)
+        .bind(serde_json::Value::Object(record.properties))
+        .bind(record.updated_at)
+        .fetch_one(self.pool.as_ref())
+        .await?;
+
+        Ok(record)
+    }
+
+    pub async fn delete(&self, id: uuid::Uuid) -> Result<(), sqlx::Error> {
+        sqlx::query(
+            r#"
+            DELETE FROM accounts
+            WHERE id = $1
+            "#,
+        )
+        .bind(id)
+        .execute(self.pool.as_ref())
+        .await?;
+
+        Ok(())
+    }
+}

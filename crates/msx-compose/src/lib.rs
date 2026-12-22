@@ -108,7 +108,7 @@ pub async fn load(path: std::path::PathBuf) -> Result<Project, Box<dyn std::erro
 #[allow(unused)]
 pub struct Project {
     manifest: ProjectManifest,
-    project: msx_system::types::Project,
+    project: msx_storage::types::Project,
     scope: std::sync::Arc<Scope>,
     storage: std::sync::Arc<Storage>,
     connections: std::sync::Arc<Connections>,

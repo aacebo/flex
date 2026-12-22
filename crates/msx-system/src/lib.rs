@@ -1,7 +1,9 @@
+mod account;
 mod project;
 mod tenant;
 pub mod types;
 
+pub use account::*;
 pub use project::*;
 pub use tenant::*;
 
@@ -21,6 +23,7 @@ pub async fn connect(path: impl Into<std::path::PathBuf>) -> Result<SystemStorag
 
 #[derive(Clone)]
 pub struct SystemStorage {
+    _accounts: AccountStorage,
     _tenants: TenantStorage,
     _projects: ProjectStorage,
 }
@@ -28,9 +31,14 @@ pub struct SystemStorage {
 impl SystemStorage {
     pub fn new(pool: std::sync::Arc<sqlx::SqlitePool>) -> Self {
         Self {
+            _accounts: AccountStorage::new(pool.clone()),
             _tenants: TenantStorage::new(pool.clone()),
-            _projects: ProjectStorage::new(pool.clone()),
+            _projects: ProjectStorage::new(pool),
         }
+    }
+
+    pub fn accounts(&self) -> &AccountStorage {
+        &self._accounts
     }
 
     pub fn tenants(&self) -> &TenantStorage {
