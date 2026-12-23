@@ -7,6 +7,9 @@ pub struct Args {
 }
 
 pub async fn run(args: Args) -> Result<(), clap::Error> {
+    let homedir =
+        dirs::home_dir().ok_or_else(|| error(clap::error::ErrorKind::Io, "Home directory could not be found.").exit())?;
+    let storage = flex_system::connect(homedir.join(".flex")).await?;
     let mut path = std::path::PathBuf::from(args.file);
 
     if path.extension().is_none() {
@@ -19,16 +22,21 @@ pub async fn run(args: Args) -> Result<(), clap::Error> {
         }
     }
 
-    let project = flex_compose::load(path)
+    let workspace = flex_compose::load(path)
         .await
         .map_err(|err| error(clap::error::ErrorKind::ValueValidation, err))?
         .with(flex_a365::A365Extension)
         .with(flex_entra::EntraExtension)
         .with(flex_teams::TeamsExtension);
 
-    project
-        .up()
-        .await
-        .map_err(|err| error(clap::error::ErrorKind::InvalidValue, err))?;
+    let Some(account_id) = storage.settings().get_value_by_key::<uuid::Uuid>("active_account_id").await? else {
+        error(
+            clap::error::ErrorKind::ValueValidation,
+            "Please use `flex login` to add an account",
+        )
+        .exit();
+    };
+
+    workspace.up(account_id).await?;
     Ok(())
 }

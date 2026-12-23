@@ -10,4 +10,4 @@ CREATE TABLE IF NOT EXISTS resources (
 
     UNIQUE (account_id, name),
     UNIQUE (account_id, external_id)
-);
+) STRICT;

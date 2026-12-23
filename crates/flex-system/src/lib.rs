@@ -1,11 +1,13 @@
 mod account;
 mod project;
+mod setting;
 mod tenant;
 mod token;
 pub mod types;
 
 pub use account::*;
 pub use project::*;
+pub use setting::*;
 pub use tenant::*;
 pub use token::*;
 
@@ -29,6 +31,7 @@ pub struct SystemStorage {
     _tenants: TenantStorage,
     _projects: ProjectStorage,
     _tokens: TokenStorage,
+    _settings: SettingStorage,
 }
 
 impl SystemStorage {
@@ -37,7 +40,8 @@ impl SystemStorage {
             _accounts: AccountStorage::new(pool.clone()),
             _tenants: TenantStorage::new(pool.clone()),
             _projects: ProjectStorage::new(pool.clone()),
-            _tokens: TokenStorage::new(pool),
+            _tokens: TokenStorage::new(pool.clone()),
+            _settings: SettingStorage::new(pool),
         }
     }
 
@@ -55,5 +59,9 @@ impl SystemStorage {
 
     pub fn tokens(&self) -> &TokenStorage {
         &self._tokens
+    }
+
+    pub fn settings(&self) -> &SettingStorage {
+        &self._settings
     }
 }

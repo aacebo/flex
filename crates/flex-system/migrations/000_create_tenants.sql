@@ -7,4 +7,4 @@ CREATE TABLE IF NOT EXISTS tenants (
     properties  TEXT            NOT NULL CHECK (json_valid(properties)),
     created_at  DATETIME        NOT NULL,
     updated_at  DATETIME        NOT NULL
-);
+) STRICT;

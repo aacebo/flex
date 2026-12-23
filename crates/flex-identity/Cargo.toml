@@ -1,0 +1,27 @@
+[package]
+name = "flex-identity"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+documentation.workspace = true
+repository.workspace = true
+keywords.workspace = true
+include.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["azure"]
+azure = ["dep:azure_core", "dep:azure_identity"]
+google = []
+aws = []
+
+[dependencies]
+jsonwebtoken = { workspace = true }
+async-trait = { workspace = true }
+azure_core = { workspace = true, optional = true }
+azure_identity = { workspace = true, optional = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

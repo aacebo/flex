@@ -9,4 +9,4 @@ CREATE TABLE IF NOT EXISTS accounts (
     updated_at      DATETIME        NOT NULL,
 
     UNIQUE (tenant_id, external_id)
-);
+) STRICT;

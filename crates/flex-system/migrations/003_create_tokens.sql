@@ -9,4 +9,4 @@ CREATE TABLE IF NOT EXISTS tokens (
     expires_at      DATETIME,
     created_at      DATETIME        NOT NULL,
     updated_at      DATETIME        NOT NULL
-);
+) STRICT;

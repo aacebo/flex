@@ -7,6 +7,7 @@ use flex_storage::Storage;
 use crate::{ComposeError, Manifest, Merge, ProjectManifest};
 
 pub struct Workspace {
+    #[allow(unused)]
     path: std::path::PathBuf,
     manifest: ProjectManifest,
     storage: std::sync::Arc<Storage>,
