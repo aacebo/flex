@@ -30,11 +30,6 @@ pub async fn load(path: std::path::PathBuf) -> Result<Workspace, Box<dyn std::er
     };
 
     let dir: std::path::PathBuf = format!("{}/.flex", homedir.display()).parse()?;
-
-    if !tokio::fs::try_exists(&dir).await.unwrap_or_default() {
-        tokio::fs::create_dir(&dir).await?;
-    }
-
     let data = tokio::fs::read(&path).await?;
     let mut manifest: ProjectManifest = serde_yaml::from_slice(&data)?;
 

@@ -32,7 +32,7 @@ impl Provider {
 }
 
 impl std::str::FromStr for Provider {
-    type Err = flex_core::CoreError;
+    type Err = ();
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Ok(Self::from(s.to_string()))

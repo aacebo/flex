@@ -6,8 +6,13 @@ pub use resource::*;
 pub async fn connect(
     path: impl Into<std::path::PathBuf>,
     project_id: uuid::Uuid,
-) -> Result<WorkspaceStorage, sqlx::migrate::MigrateError> {
+) -> Result<WorkspaceStorage, Box<dyn std::error::Error>> {
     let path = path.into();
+
+    if !path.exists() {
+        std::fs::create_dir_all(&path)?;
+    }
+
     let pool = sqlx::sqlite::SqlitePoolOptions::new()
         .connect_with(
             sqlx::sqlite::SqliteConnectOptions::new()

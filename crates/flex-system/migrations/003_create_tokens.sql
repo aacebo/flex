@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS tokens (
-    id              TEXT            PRIMARY KEY,
+    id              TEXT            NOT NULL PRIMARY KEY,
     account_id      TEXT            NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     client_id       TEXT            NOT NULL,
     audience        TEXT            NOT NULL,
@@ -9,4 +9,4 @@ CREATE TABLE IF NOT EXISTS tokens (
     expires_at      DATETIME,
     created_at      DATETIME        NOT NULL,
     updated_at      DATETIME        NOT NULL
-) STRICT;
+);

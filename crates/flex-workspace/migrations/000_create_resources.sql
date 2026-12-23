@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS resources (
-    id          TEXT            PRIMARY KEY,
+    id          TEXT            NOT NULL PRIMARY KEY,
     account_id  TEXT            NOT NULL,
     external_id TEXT            NOT NULL,
     name        TEXT            NOT NULL,
@@ -10,4 +10,4 @@ CREATE TABLE IF NOT EXISTS resources (
 
     UNIQUE (account_id, name),
     UNIQUE (account_id, external_id)
-) STRICT;
+);

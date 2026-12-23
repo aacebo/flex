@@ -18,23 +18,23 @@ pub async fn run() -> Result<(), clap::Error> {
         flex_identity::token::decode(access_token.token.secret()).map_err(|err| error(clap::error::ErrorKind::Io, err))?;
     let id = claims.get("oid").unwrap_or(claims.sub.clone());
     let tenant_id: String = claims.try_get("tid").map_err(|err| error(clap::error::ErrorKind::Io, err))?;
-    let _app_id: Option<String> = claims.get("azp").or(claims.get("appid"));
+    let app_id: String = claims
+        .try_get("azp")
+        .or_else(|_| claims.try_get("appid"))
+        .map_err(|err| error(clap::error::ErrorKind::Io, err))?;
     let email: Option<String> = claims
         .get("upn")
         .or(claims.get("unique_name"))
         .or(claims.get("preferred_username"));
-    let name: String = claims
-        .get("name")
-        .or(email.clone())
-        .ok_or_else(|| error(clap::error::ErrorKind::Io, "Account name could not be found."))?;
 
-    let mut roles: Vec<String> = claims
-        .get::<String>("svp")
+    let name = claims.get("name").or(email.clone()).unwrap_or(id.clone());
+    let mut scopes: Vec<String> = claims
+        .get::<String>("scp")
         .map(|v| v.split(" ").map(|v| v.to_string()).collect())
         .unwrap_or_default();
 
     if let Some(svp) = claims.get::<Vec<String>>("roles") {
-        roles.extend(svp);
+        scopes.extend(svp);
     }
 
     let tenant = if let Some(existing) = storage
@@ -78,6 +78,20 @@ pub async fn run() -> Result<(), clap::Error> {
             .await
             .map_err(|err| error(clap::error::ErrorKind::Io, err))?
     };
+
+    let _ = storage
+        .tokens()
+        .create(flex_system::TokenCreate {
+            account_id: account.id,
+            client_id: &app_id,
+            audience: &claims.aud,
+            scopes: &scopes,
+            access_token: access_token.token.secret(),
+            refresh_token: None,
+            expires_at: Some(access_token.expires_on),
+        })
+        .await
+        .map_err(|err| error(clap::error::ErrorKind::Io, err))?;
 
     storage
         .settings()

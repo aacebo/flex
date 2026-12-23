@@ -105,7 +105,7 @@ impl SettingStorage {
             WHERE key = $1
             RETURNING
                 key,
-                value
+                value,
                 created_at,
                 updated_at
             "#,
@@ -135,7 +135,7 @@ impl SettingStorage {
                 updated_at = $4
             RETURNING
                 key,
-                value
+                value,
                 created_at,
                 updated_at
             "#,

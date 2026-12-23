@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS accounts (
-    id              TEXT            PRIMARY KEY,
+    id              TEXT            NOT NULL PRIMARY KEY,
     tenant_id       TEXT            NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
     external_id     TEXT            NOT NULL,
     name            TEXT            NOT NULL,
@@ -9,4 +9,4 @@ CREATE TABLE IF NOT EXISTS accounts (
     updated_at      DATETIME        NOT NULL,
 
     UNIQUE (tenant_id, external_id)
-) STRICT;
+);

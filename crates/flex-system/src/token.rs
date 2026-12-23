@@ -184,7 +184,7 @@ pub struct TokenCreate<'a> {
     pub client_id: &'a str,
     pub audience: &'a str,
     pub scopes: &'a [String],
-    pub access_token: Option<&'a str>,
+    pub access_token: &'a str,
     pub refresh_token: Option<&'a str>,
     pub expires_at: Option<time::OffsetDateTime>,
 }

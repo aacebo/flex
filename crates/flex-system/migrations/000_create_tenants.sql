@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS tenants (
-    id          TEXT            PRIMARY KEY,
+    id          TEXT            NOT NULL PRIMARY KEY,
     external_id TEXT            NOT NULL UNIQUE,
     provider    TEXT            NOT NULL, -- azure, gcloud, aws, etc...
     name        TEXT            NOT NULL,
@@ -7,4 +7,4 @@ CREATE TABLE IF NOT EXISTS tenants (
     properties  TEXT            NOT NULL CHECK (json_valid(properties)),
     created_at  DATETIME        NOT NULL,
     updated_at  DATETIME        NOT NULL
-) STRICT;
+);
