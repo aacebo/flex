@@ -10,7 +10,7 @@ pub async fn run() -> Result<(), clap::Error> {
 
     let credential = azure_identity::DeveloperToolsCredential::new(None).map_err(|err| error(clap::error::ErrorKind::Io, err))?;
     let access_token = credential
-        .get_token(&["api://AzureADTokenExchange/.default"], None)
+        .get_token(&["https://graph.microsoft.com/.default"], None)
         .await
         .map_err(|err| error(clap::error::ErrorKind::Io, err))?;
 
