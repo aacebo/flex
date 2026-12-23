@@ -1,11 +1,10 @@
-mod auth;
 mod client;
 mod resource;
 
 pub use client::*;
 pub use resource::*;
 
-use flex_core::{Context, CoreError, Extension, Resource, ResourceExtension, ResourceManifest};
+use flex_core::{Context, CoreError, Extension, ResourceExtension, ResourceRequest, ResourceResponse};
 
 pub struct A365Extension;
 
@@ -29,11 +28,15 @@ impl Extension for A365Extension {
 
 #[async_trait::async_trait]
 impl ResourceExtension for A365Extension {
-    async fn up(&self, _context: &Context, _manifest: ResourceManifest) -> Result<Resource, CoreError> {
+    async fn create(&self, _context: &Context, _req: ResourceRequest) -> Result<ResourceResponse, CoreError> {
         todo!()
     }
 
-    async fn down(&self, _context: &Context, _resource: Resource) -> Result<(), CoreError> {
+    async fn update(&self, _context: &Context, _id: &str, _req: ResourceRequest) -> Result<ResourceResponse, CoreError> {
+        todo!()
+    }
+
+    async fn delete(&self, _context: &Context, _id: &str) -> Result<(), CoreError> {
         todo!()
     }
 }

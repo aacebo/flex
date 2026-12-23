@@ -14,6 +14,9 @@ pub enum ComposeError {
     #[error("{0}")]
     Compatibility(String),
 
+    #[error("{0}")]
+    Unauthorized(String),
+
     #[error("Invalid {subject}\n\texpected => {expected}\n\tfound => {found}")]
     Invalid {
         subject: String,

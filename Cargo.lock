@@ -601,6 +601,8 @@ dependencies = [
  "flex-identity",
  "flex-system",
  "flex-teams",
+ "serde",
+ "serde_json",
  "tokio",
  "uuid",
 ]
@@ -613,6 +615,7 @@ dependencies = [
  "azure_core",
  "azure_identity",
  "flex-core",
+ "flex-identity",
  "reqwest",
  "serde",
  "serde_json",
@@ -645,9 +648,12 @@ name = "flex-core"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "flex-identity",
  "reqwest",
  "serde",
  "serde_json",
+ "time",
+ "tokio",
 ]
 
 [[package]]
@@ -658,6 +664,7 @@ dependencies = [
  "azure_core",
  "azure_identity",
  "flex-core",
+ "flex-identity",
  "reqwest",
  "serde",
  "serde_json",
@@ -675,6 +682,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+ "time",
 ]
 
 [[package]]
@@ -706,6 +714,7 @@ dependencies = [
  "azure_core",
  "azure_identity",
  "flex-core",
+ "flex-identity",
  "reqwest",
  "serde",
  "serde_json",

@@ -19,7 +19,7 @@ impl Scope {
 
     pub fn get(&self, key: impl AsRef<str>) -> Result<minijinja::Value, minijinja::Error> {
         let key: minijinja::Value = key.as_ref().into();
-        Ok(self.value.get_item(&key)?)
+        self.value.get_item(&key)
     }
 
     /// create a nested child scope
@@ -48,7 +48,7 @@ impl Scope {
         );
 
         let object = minijinja::value::DynObject::new(self.clone());
-        Ok(env.render_str(src, object)?)
+        env.render_str(src, object)
     }
 }
 

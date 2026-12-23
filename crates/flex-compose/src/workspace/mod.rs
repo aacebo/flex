@@ -26,7 +26,7 @@ pub async fn load(path: std::path::PathBuf) -> Result<Workspace, Box<dyn std::er
     let path = std::path::absolute(&path)?;
 
     let Some(homedir) = dirs::home_dir() else {
-        return Err(ComposeError::NotFound(format!("User home directory")).into());
+        return Err(ComposeError::NotFound("User home directory".into()).into());
     };
 
     let dir: std::path::PathBuf = format!("{}/.flex", homedir.display()).parse()?;

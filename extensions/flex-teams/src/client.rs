@@ -1,7 +1,5 @@
 use flex_core::{ApiClient, Context, CoreError};
 
-use crate::auth::DeveloperCredential;
-
 #[derive(Debug, Clone)]
 pub struct TeamsClient {
     client: ApiClient,
@@ -9,11 +7,17 @@ pub struct TeamsClient {
 
 impl TeamsClient {
     pub fn new(context: &Context) -> Result<Self, CoreError> {
-        let credential = std::sync::Arc::new(DeveloperCredential::new()?);
+        let mut credential =
+            flex_identity::azure::AzureStaticTokenCredential::new(&context.account().scopes, &context.account().access_token);
+
+        if let Some(expires_at) = context.account().expires_at {
+            credential = credential.expires(expires_at);
+        }
+
+        let credential = std::sync::Arc::new(credential);
 
         Ok(Self {
             client: ApiClient::new(
-                context,
                 credential.clone(),
                 "https://graph.microsoft.com/v1.0/",
                 "https://graph.microsoft.com/.default",

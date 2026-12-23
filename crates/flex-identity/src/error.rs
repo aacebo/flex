@@ -5,4 +5,7 @@ pub enum Error {
 
     #[error("{0} not found")]
     NotFound(String),
+
+    #[error("Unauthorized: expected scopes `{expected}, found {found}`")]
+    Scopes { expected: String, found: String },
 }

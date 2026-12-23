@@ -1,7 +1,5 @@
 use flex_core::{ApiClient, Context, CoreError};
 
-use crate::auth::DeveloperCredential;
-
 #[derive(Debug, Clone)]
 pub struct A365Client {
     graph: ApiClient,
@@ -10,17 +8,22 @@ pub struct A365Client {
 
 impl A365Client {
     pub fn new(context: &Context) -> Result<Self, CoreError> {
-        let credential = std::sync::Arc::new(DeveloperCredential::new()?);
+        let mut credential =
+            flex_identity::azure::AzureStaticTokenCredential::new(&context.account().scopes, &context.account().access_token);
+
+        if let Some(expires_at) = context.account().expires_at {
+            credential = credential.expires(expires_at);
+        }
+
+        let credential = std::sync::Arc::new(credential);
 
         Ok(Self {
             graph: ApiClient::new(
-                context,
                 credential.clone(),
                 "https://graph.microsoft.com/beta/",
                 "https://graph.microsoft.com/.default",
             )?,
             messaging: ApiClient::new(
-                context,
                 credential.clone(),
                 "https://agent365.svc.cloud.microsoft/",
                 "ea9ffc3e-8a23-4a7d-836d-234d7c7565c1/.default",

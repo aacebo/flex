@@ -1,13 +1,9 @@
-use crate::{Context, CoreError};
+use flex_identity::ApiCredential;
 
-#[async_trait::async_trait]
-pub trait ApiCredential: std::fmt::Debug + Send + Sync {
-    async fn token(&self, context: &Context, scope: &str) -> Result<String, CoreError>;
-}
+use crate::CoreError;
 
 #[derive(Debug, Clone)]
 pub struct ApiClient {
-    context: Context,
     credential: std::sync::Arc<dyn ApiCredential>,
     client: reqwest::Client,
     base_url: reqwest::Url,
@@ -15,12 +11,7 @@ pub struct ApiClient {
 }
 
 impl ApiClient {
-    pub fn new(
-        context: &Context,
-        credential: std::sync::Arc<dyn ApiCredential>,
-        base_url: &str,
-        scope: &str,
-    ) -> Result<Self, CoreError> {
+    pub fn new(credential: std::sync::Arc<dyn ApiCredential>, base_url: &str, scope: &str) -> Result<Self, CoreError> {
         let client = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
             .build()
@@ -28,7 +19,6 @@ impl ApiClient {
         let base_url = reqwest::Url::parse(base_url).map_err(CoreError::from_error)?;
 
         Ok(Self {
-            context: context.clone(),
             credential,
             client,
             base_url,
@@ -75,7 +65,8 @@ impl ApiClient {
             return Err(CoreError::from_message("API URL does not match the configured service"));
         }
 
-        let token = self.credential.token(&self.context, &self.scope).await?;
+        let scopes = self.scope.split(" ").collect::<Vec<_>>();
+        let token = self.credential.token(&scopes).await?;
         let mut request = self.client.request(method, url).bearer_auth(token);
 
         if let Some((content_type, body)) = body {
