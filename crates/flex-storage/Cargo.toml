@@ -11,9 +11,15 @@ include.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = ["system"]
+system = ["dep:flex-system"]
+workspace = ["dep:flex-workspace"]
+
 [dependencies]
 flex-core = { workspace = true }
-flex-system = { workspace = true }
-flex-workspace = { workspace = true }
+flex-system = { workspace = true, optional = true }
+flex-workspace = { workspace = true, optional = true }
+
 async-trait = { workspace = true }
 uuid = { workspace = true }

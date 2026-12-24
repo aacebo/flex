@@ -1,15 +1,13 @@
 use crate::inject;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Default, Clone)]
 pub struct Context {
     properties: inject::Container,
 }
 
 impl Context {
     pub fn new() -> Self {
-        Self {
-            properties: Default::default(),
-        }
+        Self::default()
     }
 
     pub fn with<T: Send + Sync + std::any::Any>(mut self, value: T) -> Self {

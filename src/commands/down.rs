@@ -1,3 +1,5 @@
+use flex_core::Context;
+
 use crate::Error;
 
 #[derive(Debug, clap::Args)]
@@ -6,10 +8,8 @@ pub struct Args {
     file: String,
 }
 
-pub async fn run(args: Args) -> Result<(), Error> {
+pub async fn run(context: &Context, args: Args) -> Result<(), Error> {
     let mut path = std::path::PathBuf::from(args.file);
-    let homedir = dirs::home_dir().ok_or_else(|| Error::NotFound("Home directory".into()))?;
-    let storage = flex_system::connect(homedir.join(".flex")).await.map_err(Error::Database)?;
 
     if path.extension().is_none() {
         if tokio::fs::try_exists(format!("{}.yml", path.display())).await? {
@@ -28,16 +28,11 @@ pub async fn run(args: Args) -> Result<(), Error> {
         .with(flex_entra::EntraExtension)
         .with(flex_teams::TeamsExtension);
 
-    let Some(account_id) = storage
-        .settings()
-        .get_value_by_key::<String>("account.active_id")
+    let account_id = context
+        .try_get_by_key::<uuid::Uuid>("settings.account.active_id")
         .await
-        .map_err(Error::Database)?
-    else {
-        return Err(Error::NotFound("Active account".into()));
-    };
+        .map_err(Error::Context)?;
 
-    let account_id = account_id.parse()?;
-    workspace.down(account_id).await.map_err(Error::Compose)?;
+    workspace.down(context, *account_id).await.map_err(Error::Compose)?;
     Ok(())
 }

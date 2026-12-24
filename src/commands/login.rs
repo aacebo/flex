@@ -1,10 +1,11 @@
 use azure_core::credentials::TokenCredential;
+use flex_core::Context;
+use flex_storage::system::SystemStorageContext;
 
 use crate::Error;
 
-pub async fn run() -> Result<(), Error> {
-    let homedir = dirs::home_dir().ok_or_else(|| Error::NotFound("Home directory".into()))?;
-    let storage = flex_system::connect(homedir.join(".flex")).await.map_err(Error::Database)?;
+pub async fn run(context: &Context) -> Result<(), Error> {
+    let system_storage = context.try_system_storage().await.map_err(Error::Context)?;
     let credential = azure_identity::DeveloperToolsCredential::new(None)?;
     let access_token = credential.get_token(&["https://graph.microsoft.com/.default"], None).await?;
     let claims = flex_identity::token::decode(access_token.token.secret()).map_err(Error::Identity)?;
@@ -29,7 +30,7 @@ pub async fn run() -> Result<(), Error> {
         scopes.extend(svp);
     }
 
-    let tenant = if let Some(existing) = storage
+    let tenant = if let Some(existing) = system_storage
         .tenants()
         .get_by_external_id(&tenant_id)
         .await
@@ -37,12 +38,12 @@ pub async fn run() -> Result<(), Error> {
     {
         existing
     } else {
-        storage
+        system_storage
             .tenants()
-            .create(flex_system::TenantCreate {
+            .create(flex_storage::system::TenantCreate {
                 external_id: &tenant_id,
                 name: &name,
-                provider: &flex_system::types::Provider::Azure,
+                provider: &flex_storage::system::types::Provider::Azure,
                 domain: None,
                 properties: None,
             })
@@ -50,7 +51,7 @@ pub async fn run() -> Result<(), Error> {
             .map_err(|err| Error::Database(err.into()))?
     };
 
-    let account = if let Some(existing) = storage
+    let account = if let Some(existing) = system_storage
         .accounts()
         .get_by_external_id(tenant.id, &id)
         .await
@@ -58,9 +59,9 @@ pub async fn run() -> Result<(), Error> {
     {
         existing
     } else {
-        storage
+        system_storage
             .accounts()
-            .create(flex_system::AccountCreate {
+            .create(flex_storage::system::AccountCreate {
                 tenant_id: tenant.id,
                 external_id: &id,
                 name: &name,
@@ -71,9 +72,9 @@ pub async fn run() -> Result<(), Error> {
             .map_err(|err| Error::Database(err.into()))?
     };
 
-    let _ = storage
+    let _ = system_storage
         .tokens()
-        .create(flex_system::TokenCreate {
+        .create(flex_storage::system::TokenCreate {
             account_id: account.id,
             client_id: &app_id,
             audience: &claims.aud,
@@ -85,9 +86,9 @@ pub async fn run() -> Result<(), Error> {
         .await
         .map_err(|err| Error::Database(err.into()))?;
 
-    storage
+    system_storage
         .settings()
-        .upsert("account.active_id", account.id.simple().to_string().into())
+        .upsert("settings.account.active_id", account.id.simple().to_string().into())
         .await
         .map_err(|err| Error::Database(err.into()))?;
 

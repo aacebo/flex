@@ -78,9 +78,10 @@ name = "flex"
 path = "src/main.rs"
 
 [dependencies]
+flex-core = { workspace = true }
 flex-identity = { workspace = true }
 flex-compose = { workspace = true }
-flex-system = { workspace = true }
+flex-storage = { workspace = true }
 flex-a365 = { workspace = true }
 flex-entra = { workspace = true }
 flex-teams = { workspace = true }

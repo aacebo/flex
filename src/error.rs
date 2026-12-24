@@ -26,4 +26,7 @@ pub enum Error {
 
     #[error(transparent)]
     Identity(Box<dyn std::error::Error>),
+
+    #[error(transparent)]
+    Context(Box<dyn std::error::Error>),
 }
