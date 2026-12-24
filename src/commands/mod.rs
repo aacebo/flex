@@ -1,5 +1,6 @@
 mod down;
 mod login;
+mod tenants;
 mod up;
 
 use flex_core::Context;
@@ -16,12 +17,18 @@ pub enum Command {
 
     #[command(about = "Stop and remove resources")]
     Down(down::Args),
+
+    Tenants {
+        #[command(subcommand)]
+        command: tenants::Command,
+    },
 }
 
-pub async fn run(context: &Context, cmd: Command) -> Result<(), Error> {
-    match cmd {
+pub async fn run(context: &Context, command: Command) -> Result<(), Error> {
+    match command {
         Command::Login => login::run(context).await,
         Command::Up(args) => up::run(context, args).await,
         Command::Down(args) => down::run(context, args).await,
+        Command::Tenants { command } => tenants::run(context, command).await,
     }
 }
