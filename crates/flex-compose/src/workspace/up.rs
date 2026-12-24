@@ -1,4 +1,5 @@
-use flex_core::Context;
+use flex_core::{AccountContext, Context};
+use flex_storage::StorageContext;
 
 use crate::{ComposeError, Workspace};
 
@@ -41,16 +42,18 @@ impl Workspace {
             .into());
         };
 
-        let context = Context::new(flex_core::Account {
-            id: account.external_id.clone(),
-            tenant_id: tenant.external_id.clone(),
-            scopes: token.scopes.into_inner(),
-            access_token: token.access_token,
-            expires_at: token.expires_at,
-            properties: account.properties.clone(),
-        })
-        .with_key("project", self.manifest.name.clone())
-        .with_key("version", self.manifest.version.clone());
+        let context = Context::new()
+            .with_key("project", self.manifest.name.clone())
+            .with_key("version", self.manifest.version.clone())
+            .with_storage(self.storage.as_ref().clone())
+            .with_account(flex_core::Account {
+                id: account.external_id.clone(),
+                tenant_id: tenant.external_id.clone(),
+                scopes: token.scopes.into_inner(),
+                access_token: token.access_token,
+                expires_at: token.expires_at,
+                properties: account.properties.clone(),
+            });
 
         for (name, manifest) in &self.manifest.properties.resources {
             let extension = self

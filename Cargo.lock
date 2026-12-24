@@ -690,6 +690,8 @@ dependencies = [
 name = "flex-storage"
 version = "0.0.0"
 dependencies = [
+ "async-trait",
+ "flex-core",
  "flex-system",
  "flex-workspace",
  "uuid",

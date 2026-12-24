@@ -1,30 +1,29 @@
-use crate::{Account, inject};
+use crate::inject;
 
 #[derive(Debug, Clone)]
 pub struct Context {
-    account: Account,
     properties: inject::Container,
 }
 
 impl Context {
-    pub fn new(account: Account) -> Self {
+    pub fn new() -> Self {
         Self {
-            account,
             properties: Default::default(),
         }
     }
 
-    pub fn account(&self) -> &Account {
-        &self.account
-    }
-
     pub fn with<T: Send + Sync + std::any::Any>(mut self, value: T) -> Self {
-        self.properties.add(value);
-        self
+        if let Some(context) = (&value as &dyn std::any::Any).downcast_ref::<Self>() {
+            self.properties.extend(context.properties.clone());
+            self
+        } else {
+            self.properties.add(value.into());
+            self
+        }
     }
 
     pub fn with_key<T: Send + Sync + std::any::Any>(mut self, key: impl AsRef<str>, value: T) -> Self {
-        self.properties.add_key(key, value);
+        self.properties.add_key(key, value.into());
         self
     }
 

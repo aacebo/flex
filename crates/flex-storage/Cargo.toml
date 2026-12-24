@@ -12,6 +12,8 @@ include.workspace = true
 workspace = true
 
 [dependencies]
+flex-core = { workspace = true }
 flex-system = { workspace = true }
 flex-workspace = { workspace = true }
+async-trait = { workspace = true }
 uuid = { workspace = true }

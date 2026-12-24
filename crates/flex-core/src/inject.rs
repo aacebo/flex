@@ -13,7 +13,17 @@ pub struct Container {
 }
 
 impl Container {
-    pub async fn get(&self, type_id: std::any::TypeId) -> Option<Arc<dyn std::any::Any>> {
+    pub async fn get<T: Send + Sync + std::any::Any>(&self) -> Option<Arc<T>> {
+        let type_id = std::any::TypeId::of::<T>();
+        self.try_get_by_type(type_id).await.ok()
+    }
+
+    pub async fn try_get<T: Send + Sync + std::any::Any>(&self) -> Result<Arc<T>, Box<dyn std::error::Error>> {
+        let type_id = std::any::TypeId::of::<T>();
+        self.try_get_by_type(type_id).await
+    }
+
+    pub async fn get_by_type(&self, type_id: std::any::TypeId) -> Option<Arc<dyn std::any::Any>> {
         let entry = self
             .entries
             .iter()
@@ -22,7 +32,7 @@ impl Container {
         Some(entry.resolve().await)
     }
 
-    pub async fn try_get<T: Send + Sync + std::any::Any>(
+    pub async fn try_get_by_type<T: Send + Sync + std::any::Any>(
         &self,
         type_id: std::any::TypeId,
     ) -> Result<Arc<T>, Box<dyn std::error::Error>> {
@@ -61,13 +71,12 @@ impl Container {
 }
 
 impl Container {
-    pub fn add<T: Send + Sync + std::any::Any>(&mut self, value: T) {
-        self.entries.insert(Key::of::<T>(), Entry::Value(Arc::new(value)));
+    pub fn add<T: Send + Sync + std::any::Any>(&mut self, value: Arc<T>) {
+        self.entries.insert(Key::of::<T>(), Entry::Value(value));
     }
 
-    pub fn add_key<T: Send + Sync + std::any::Any>(&mut self, key: impl AsRef<str>, value: T) {
-        self.entries
-            .insert(Key::of::<T>().alias(key.as_ref()), Entry::Value(Arc::new(value)));
+    pub fn add_key<T: Send + Sync + std::any::Any>(&mut self, key: impl AsRef<str>, value: Arc<T>) {
+        self.entries.insert(Key::of::<T>().alias(key.as_ref()), Entry::Value(value));
     }
 
     pub fn add_factory<T, F, Fut>(&mut self, factory: F)
@@ -106,8 +115,23 @@ impl std::fmt::Debug for Container {
     }
 }
 
+impl Extend<(Key, Entry)> for Container {
+    fn extend<T: IntoIterator<Item = (Key, Entry)>>(&mut self, iter: T) {
+        self.entries.extend(iter)
+    }
+}
+
+impl IntoIterator for Container {
+    type Item = (Key, Entry);
+    type IntoIter = std::collections::hash_map::IntoIter<Key, Entry>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.entries.into_iter()
+    }
+}
+
 #[derive(Clone)]
-enum Entry {
+pub enum Entry {
     Value(Value),
     Factory(Factory, OnceCell<Value>),
 }
@@ -132,7 +156,7 @@ impl Entry {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-struct Key {
+pub struct Key {
     type_id: std::any::TypeId,
     name: Option<String>,
 }

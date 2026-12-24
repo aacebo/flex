@@ -1,4 +1,4 @@
-use flex_core::{ApiClient, Context, CoreError};
+use flex_core::{AccountContext, ApiClient, Context, CoreError};
 
 #[derive(Debug, Clone)]
 pub struct TeamsClient {
@@ -6,11 +6,11 @@ pub struct TeamsClient {
 }
 
 impl TeamsClient {
-    pub fn new(context: &Context) -> Result<Self, CoreError> {
-        let mut credential =
-            flex_identity::azure::AzureStaticTokenCredential::new(&context.account().scopes, &context.account().access_token);
+    pub async fn new(context: &Context) -> Result<Self, CoreError> {
+        let account = context.try_account().await?;
+        let mut credential = flex_identity::azure::AzureStaticTokenCredential::new(&account.scopes, &account.access_token);
 
-        if let Some(expires_at) = context.account().expires_at {
+        if let Some(expires_at) = account.expires_at {
             credential = credential.expires(expires_at);
         }
 
