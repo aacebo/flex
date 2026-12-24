@@ -603,6 +603,7 @@ dependencies = [
  "flex-teams",
  "serde",
  "serde_json",
+ "thiserror",
  "tokio",
  "uuid",
 ]

@@ -1,27 +1,19 @@
 use azure_core::credentials::TokenCredential;
 
-use crate::error;
+use crate::Error;
 
-pub async fn run() -> Result<(), clap::Error> {
-    let homedir = dirs::home_dir().ok_or_else(|| error(clap::error::ErrorKind::Io, "Home directory could not be found."))?;
-    let storage = flex_system::connect(homedir.join(".flex"))
-        .await
-        .map_err(|err| error(clap::error::ErrorKind::Io, err))?;
-
-    let credential = azure_identity::DeveloperToolsCredential::new(None).map_err(|err| error(clap::error::ErrorKind::Io, err))?;
-    let access_token = credential
-        .get_token(&["https://graph.microsoft.com/.default"], None)
-        .await
-        .map_err(|err| error(clap::error::ErrorKind::Io, err))?;
-
-    let claims =
-        flex_identity::token::decode(access_token.token.secret()).map_err(|err| error(clap::error::ErrorKind::Io, err))?;
+pub async fn run() -> Result<(), Error> {
+    let homedir = dirs::home_dir().ok_or_else(|| Error::NotFound("Home directory".into()))?;
+    let storage = flex_system::connect(homedir.join(".flex")).await.map_err(Error::Database)?;
+    let credential = azure_identity::DeveloperToolsCredential::new(None)?;
+    let access_token = credential.get_token(&["https://graph.microsoft.com/.default"], None).await?;
+    let claims = flex_identity::token::decode(access_token.token.secret()).map_err(Error::Identity)?;
     let id = claims.get("oid").unwrap_or(claims.sub.clone());
-    let tenant_id: String = claims.try_get("tid").map_err(|err| error(clap::error::ErrorKind::Io, err))?;
+    let tenant_id: String = claims.try_get("tid").map_err(Error::Identity)?;
     let app_id: String = claims
         .try_get("azp")
         .or_else(|_| claims.try_get("appid"))
-        .map_err(|err| error(clap::error::ErrorKind::Io, err))?;
+        .map_err(Error::Identity)?;
     let email: Option<String> = claims
         .get("upn")
         .or(claims.get("unique_name"))
@@ -41,7 +33,7 @@ pub async fn run() -> Result<(), clap::Error> {
         .tenants()
         .get_by_external_id(&tenant_id)
         .await
-        .map_err(|err| error(clap::error::ErrorKind::Io, err))?
+        .map_err(|err| Error::Database(err.into()))?
     {
         existing
     } else {
@@ -55,14 +47,14 @@ pub async fn run() -> Result<(), clap::Error> {
                 properties: None,
             })
             .await
-            .map_err(|err| error(clap::error::ErrorKind::Io, err))?
+            .map_err(|err| Error::Database(err.into()))?
     };
 
     let account = if let Some(existing) = storage
         .accounts()
         .get_by_external_id(tenant.id, &id)
         .await
-        .map_err(|err| error(clap::error::ErrorKind::Io, err))?
+        .map_err(|err| Error::Database(err.into()))?
     {
         existing
     } else {
@@ -76,7 +68,7 @@ pub async fn run() -> Result<(), clap::Error> {
                 properties: Some(&claims.properties),
             })
             .await
-            .map_err(|err| error(clap::error::ErrorKind::Io, err))?
+            .map_err(|err| Error::Database(err.into()))?
     };
 
     let _ = storage
@@ -91,16 +83,13 @@ pub async fn run() -> Result<(), clap::Error> {
             expires_at: Some(access_token.expires_on),
         })
         .await
-        .map_err(|err| error(clap::error::ErrorKind::Io, err))?;
+        .map_err(|err| Error::Database(err.into()))?;
 
     storage
         .settings()
-        .upsert(
-            "active_account_id",
-            serde_json::to_value(account.id).map_err(|err| error(clap::error::ErrorKind::Io, err))?,
-        )
+        .upsert("account.active_id", account.id.simple().to_string().into())
         .await
-        .map_err(|err| error(clap::error::ErrorKind::Io, err))?;
+        .map_err(|err| Error::Database(err.into()))?;
 
     Ok(())
 }
