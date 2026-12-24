@@ -12,10 +12,21 @@ pub async fn run(context: &Context) -> Result<(), Error> {
         .map_err(|err| Error::Database(err.into()))?;
 
     let mut table = comfy_table::Table::new();
-    table.set_header(vec!["Type", "Name", "Created Date/Time"]);
+
+    table.set_header(vec![
+        comfy_table::Cell::new("Type"),
+        comfy_table::Cell::new("Name").add_attribute(comfy_table::Attribute::Bold),
+        comfy_table::Cell::new("Created Date/Time"),
+    ]);
 
     for tenant in tenants {
-        table.add_row(vec![tenant.provider.as_str(), &tenant.name, &tenant.created_at.to_string()]);
+        table.add_row(vec![
+            comfy_table::Cell::new(tenant.provider.as_str()),
+            comfy_table::Cell::new(&tenant.name)
+                .add_attribute(comfy_table::Attribute::Bold)
+                .fg(comfy_table::Color::Cyan),
+            comfy_table::Cell::new(&tenant.created_at.to_string()),
+        ]);
     }
 
     println!("{table}");
