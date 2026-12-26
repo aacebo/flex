@@ -1,5 +1,4 @@
 name: echo-agent
-storage: local
 
 resources:
   blueprint:
