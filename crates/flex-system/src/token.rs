@@ -15,6 +15,7 @@ impl TokenStorage {
             r#"
             SELECT
                 id,
+                tenant_id,
                 account_id,
                 client_id,
                 audience,
@@ -26,9 +27,67 @@ impl TokenStorage {
                 updated_at
             FROM tokens
             WHERE account_id = $1
+            AND (expires_at IS NULL OR expires_at > datetime('now', '+5 minutes'))
             ORDER BY created_at DESC
             "#,
         )
+        .bind(account_id)
+        .fetch_all(self.pool.as_ref())
+        .await
+    }
+
+    pub async fn get_by_tenant_id(&self, tenant_id: uuid::Uuid) -> Result<Vec<types::Token>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            SELECT
+                id,
+                tenant_id,
+                account_id,
+                client_id,
+                audience,
+                scopes,
+                access_token,
+                refresh_token,
+                expires_at,
+                created_at,
+                updated_at
+            FROM tokens
+            WHERE tenant_id = $1
+            AND (expires_at IS NULL OR expires_at > datetime('now', '+5 minutes'))
+            ORDER BY created_at DESC
+            "#,
+        )
+        .bind(tenant_id)
+        .fetch_all(self.pool.as_ref())
+        .await
+    }
+
+    pub async fn get_by_tenant_account_id(
+        &self,
+        tenant_id: uuid::Uuid,
+        account_id: uuid::Uuid,
+    ) -> Result<Vec<types::Token>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            SELECT
+                id,
+                tenant_id,
+                account_id,
+                client_id,
+                audience,
+                scopes,
+                access_token,
+                refresh_token,
+                expires_at,
+                created_at,
+                updated_at
+            FROM tokens
+            WHERE tenant_id = $1
+            AND account_id = $2
+            AND (expires_at IS NULL OR expires_at > datetime('now', '+5 minutes'))
+            "#,
+        )
+        .bind(tenant_id)
         .bind(account_id)
         .fetch_all(self.pool.as_ref())
         .await
@@ -39,6 +98,7 @@ impl TokenStorage {
             r#"
             SELECT
                 id,
+                tenant_id,
                 account_id,
                 client_id,
                 audience,
@@ -62,6 +122,7 @@ impl TokenStorage {
             r#"
             INSERT INTO tokens (
                 id,
+                tenant_id,
                 account_id,
                 client_id,
                 audience,
@@ -81,9 +142,11 @@ impl TokenStorage {
                 $7,
                 $8,
                 $9,
-                $10
+                $10,
+                $11
             ) RETURNING
                 id,
+                tenant_id,
                 account_id,
                 client_id,
                 audience,
@@ -96,6 +159,7 @@ impl TokenStorage {
             "#,
         )
         .bind(uuid::Uuid::new_v4())
+        .bind(args.tenant_id)
         .bind(args.account_id)
         .bind(args.client_id)
         .bind(args.audience)
@@ -143,6 +207,7 @@ impl TokenStorage {
             WHERE id = $1
             RETURNING
                 id,
+                tenant_id,
                 account_id,
                 client_id,
                 audience,
@@ -180,6 +245,7 @@ impl TokenStorage {
 }
 
 pub struct TokenCreate<'a> {
+    pub tenant_id: uuid::Uuid,
     pub account_id: uuid::Uuid,
     pub client_id: &'a str,
     pub audience: &'a str,

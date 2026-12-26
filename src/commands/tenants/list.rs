@@ -25,7 +25,7 @@ pub async fn run(context: &Context) -> Result<(), Error> {
             comfy_table::Cell::new(&tenant.name)
                 .add_attribute(comfy_table::Attribute::Bold)
                 .fg(comfy_table::Color::Cyan),
-            comfy_table::Cell::new(&tenant.created_at.to_string()),
+            comfy_table::Cell::new(tenant.created_at.to_string()),
         ]);
     }
 

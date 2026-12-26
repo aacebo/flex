@@ -3,20 +3,17 @@ pub mod types;
 
 pub use resource::*;
 
-pub async fn connect(
-    path: impl Into<std::path::PathBuf>,
-    project_id: uuid::Uuid,
-) -> Result<WorkspaceStorage, Box<dyn std::error::Error>> {
+pub async fn connect(path: impl Into<std::path::PathBuf>) -> Result<WorkspaceStorage, Box<dyn std::error::Error>> {
     let path = path.into();
 
-    if !path.exists() {
-        std::fs::create_dir_all(&path)?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
     }
 
     let pool = sqlx::sqlite::SqlitePoolOptions::new()
         .connect_with(
             sqlx::sqlite::SqliteConnectOptions::new()
-                .filename(path.join("projects").join(format!("{}.db", project_id.simple())))
+                .filename(path)
                 .create_if_missing(true),
         )
         .await?;

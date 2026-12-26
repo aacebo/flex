@@ -1,37 +1,68 @@
 use flex_core::{AccountContext, Context};
 use flex_storage::{system::SystemStorageContext, workspace::WorkspaceStorageContext};
 
-use crate::{ComposeError, Workspace};
+use crate::{ComposeError, ProjectStorageLocation, Workspace};
 
 impl Workspace {
-    pub async fn up(&self, context: &Context, account_id: uuid::Uuid) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn up(
+        &self,
+        context: &Context,
+        tenant_id: uuid::Uuid,
+        account_id: uuid::Uuid,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         let system_storage = context.try_system_storage().await?;
-        let project = if let Some(v) = system_storage.projects().get_by_path(&self.path).await? {
+        let appdir = context.try_get_by_key::<std::path::PathBuf>("app.directory").await?;
+        let project = if let Some(existing) = system_storage.projects().get_by_path(&self.path).await? {
+            let Some(directory) = existing.path.parent() else {
+                return Err(ComposeError::NotFound("Project directory not found".into()).into());
+            };
+
+            let storage = match &self.manifest.storage {
+                None => appdir.join("projects").join(format!("{}.db", existing.id.simple())),
+                Some(ProjectStorageLocation::Local) => directory.join(".flex").join("storage.db"),
+                Some(ProjectStorageLocation::Custom(path)) => path.clone(),
+            };
+
             system_storage
                 .projects()
                 .update(
-                    v.id,
+                    existing.id,
                     flex_storage::system::ProjectUpdate {
+                        path: Some(&self.path),
                         name: Some(&self.manifest.name),
                         version: self.manifest.version.as_deref(),
+                        storage: Some(&storage),
                         ..Default::default()
                     },
                 )
                 .await?
         } else {
+            let project_id = uuid::Uuid::new_v4();
+
+            let Some(directory) = self.path.parent() else {
+                return Err(ComposeError::NotFound("Project directory not found".into()).into());
+            };
+
+            let storage = match &self.manifest.storage {
+                None => appdir.join("projects").join(format!("{}.db", project_id.simple())),
+                Some(ProjectStorageLocation::Local) => directory.join(".flex").join("storage.db"),
+                Some(ProjectStorageLocation::Custom(path)) => path.clone(),
+            };
+
             system_storage
                 .projects()
                 .create(flex_storage::system::ProjectCreate {
-                    path: &self.path.display().to_string(),
+                    id: Some(&project_id),
+                    path: &self.path,
                     name: &self.manifest.name,
                     version: self.manifest.version.as_deref(),
+                    storage: &storage,
                     properties: None,
                 })
                 .await?
         };
 
-        let appdir = context.try_get_by_key::<std::path::PathBuf>("app.directory").await?;
-        let workspace_storage = flex_storage::workspace::connect(appdir.as_ref(), project.id).await?;
+        let workspace_storage = flex_storage::workspace::connect(&project.storage).await?;
         let account = system_storage
             .accounts()
             .get_by_id(account_id)
@@ -40,20 +71,16 @@ impl Workspace {
 
         let tenant = system_storage
             .tenants()
-            .get_by_id(account.tenant_id)
+            .get_by_id(tenant_id)
             .await?
-            .ok_or_else(|| ComposeError::NotFound(format!("Tenant with id `{}`", account.tenant_id)))?;
+            .ok_or_else(|| ComposeError::NotFound(format!("Tenant with id `{}`", tenant_id)))?;
 
         let token = system_storage
             .tokens()
-            .get_by_account_id(account.id)
+            .get_by_tenant_account_id(tenant.id, account.id)
             .await?
-            .into_iter()
-            .find_map(|token| match token.expires_at {
-                None => Some(token),
-                Some(expires_at) if expires_at > time::OffsetDateTime::now_utc() => Some(token),
-                _ => None,
-            });
+            .first()
+            .cloned();
 
         let Some(token) = token else {
             return Err(ComposeError::Unauthorized(format!(
@@ -87,13 +114,18 @@ impl Workspace {
                 ComposeError::Compatibility(format!("Extension `{}` is not able to manage resources", extension.name()))
             })?;
 
-            let _resource = if let Some(existing) = workspace_storage.resources().get_by_name(account.id, name).await? {
+            let resource_name = manifest
+                .name
+                .clone()
+                .unwrap_or_else(|| format!("{}-{}", self.manifest.name, name));
+
+            let _resource = if let Some(existing) = workspace_storage.resources().get_by_name(account.id, &resource_name).await? {
                 let res = resource_extension
                     .update(
                         &context,
                         &existing.external_id,
                         flex_core::ResourceRequest {
-                            name: manifest.name.clone(),
+                            name: resource_name,
                             kind: manifest.kind.clone(),
                             properties: manifest.properties.clone(),
                         },
@@ -115,7 +147,7 @@ impl Workspace {
                     .create(
                         &context,
                         flex_core::ResourceRequest {
-                            name: manifest.name.clone(),
+                            name: resource_name,
                             kind: manifest.kind.clone(),
                             properties: manifest.properties.clone(),
                         },

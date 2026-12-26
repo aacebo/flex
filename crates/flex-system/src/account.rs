@@ -14,17 +14,19 @@ impl AccountStorage {
         sqlx::query_as(
             r#"
             SELECT
-                id,
-                tenant_id,
-                external_id,
-                name,
-                url,
-                properties,
-                created_at,
-                updated_at
-            FROM accounts
-            WHERE tenant_id = $1
-            ORDER BY created_at DESC
+                accounts.id,
+                accounts.external_id,
+                accounts.provider,
+                accounts.name,
+                accounts.url,
+                accounts.properties,
+                accounts.created_at,
+                accounts.updated_at
+            FROM tenants_accounts
+            LEFT JOIN accounts
+                ON accounts.id = tenants_accounts.account_id
+            WHERE tenants_accounts.tenant_id = $1
+            ORDER BY accounts.created_at DESC
             "#,
         )
         .bind(tenant_id)
@@ -37,8 +39,8 @@ impl AccountStorage {
             r#"
             SELECT
                 id,
-                tenant_id,
                 external_id,
+                provider,
                 name,
                 url,
                 properties,
@@ -55,48 +57,54 @@ impl AccountStorage {
 
     pub async fn get_by_external_id(
         &self,
-        tenant_id: uuid::Uuid,
+        provider: types::Provider,
         external_id: &str,
     ) -> Result<Option<types::Account>, sqlx::Error> {
         sqlx::query_as(
             r#"
             SELECT
                 id,
-                tenant_id,
                 external_id,
+                provider,
                 name,
                 url,
                 properties,
                 created_at,
                 updated_at
             FROM accounts
-            WHERE tenant_id = $1 AND external_id = $2
+            WHERE provider = $1 AND external_id = $2
             "#,
         )
-        .bind(tenant_id)
+        .bind(provider)
         .bind(external_id)
         .fetch_optional(self.pool.as_ref())
         .await
     }
 
-    pub async fn get_by_name(&self, tenant_id: uuid::Uuid, name: &str) -> Result<Option<types::Account>, sqlx::Error> {
+    pub async fn get_by_tenant_external_id(
+        &self,
+        tenant_id: uuid::Uuid,
+        external_id: &str,
+    ) -> Result<Option<types::Account>, sqlx::Error> {
         sqlx::query_as(
             r#"
             SELECT
-                id,
-                tenant_id,
-                external_id,
-                name,
-                url,
-                properties,
-                created_at,
-                updated_at
+                accounts.id,
+                accounts.external_id,
+                accounts.provider,
+                accounts.name,
+                accounts.url,
+                accounts.properties,
+                accounts.created_at,
+                accounts.updated_at
             FROM accounts
-            WHERE tenant_id = $1 AND name = name
+            LEFT JOIN tenants_accounts
+                ON accounts.id = tenants_accounts.account_id
+            WHERE tenants_accounts.tenant_id = $1 AND tenants_accounts.external_id = $2
             "#,
         )
         .bind(tenant_id)
-        .bind(name)
+        .bind(external_id)
         .fetch_optional(self.pool.as_ref())
         .await
     }
@@ -106,8 +114,8 @@ impl AccountStorage {
             r#"
             INSERT INTO accounts (
                 id,
-                tenant_id,
                 external_id,
+                provider,
                 name,
                 url,
                 properties,
@@ -124,8 +132,8 @@ impl AccountStorage {
                 $8
             ) RETURNING
                 id,
-                tenant_id,
                 external_id,
+                provider,
                 name,
                 url,
                 properties,
@@ -134,8 +142,8 @@ impl AccountStorage {
             "#,
         )
         .bind(uuid::Uuid::new_v4())
-        .bind(args.tenant_id)
         .bind(args.external_id)
+        .bind(args.provider)
         .bind(args.name)
         .bind(args.url)
         .bind(sqlx::types::Json(args.properties.cloned().unwrap_or_default()))
@@ -173,8 +181,8 @@ impl AccountStorage {
             WHERE id = $1
             RETURNING
                 id,
-                tenant_id,
                 external_id,
+                provider,
                 name,
                 url,
                 properties,
@@ -204,11 +212,46 @@ impl AccountStorage {
 
         Ok(())
     }
+
+    pub async fn link_tenant(&self, args: TenantAccountLink<'_>) -> Result<types::TenantAccount, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            INSERT INTO tenants_accounts (
+                tenant_id,
+                account_id,
+                external_id,
+                properties,
+                created_at
+            ) VALUES (
+                $1,
+                $2,
+                $3,
+                $4,
+                $5
+            ) ON CONFLICT (tenant_id, account_id) DO UPDATE SET
+                external_id = $3,
+                properties = $5
+            RETURNING
+                tenant_id,
+                account_id,
+                external_id,
+                properties,
+                created_at
+            "#,
+        )
+        .bind(args.tenant_id)
+        .bind(args.account_id)
+        .bind(args.external_id)
+        .bind(sqlx::types::Json(args.properties.cloned().unwrap_or_default()))
+        .bind(time::OffsetDateTime::now_utc())
+        .fetch_one(self.pool.as_ref())
+        .await
+    }
 }
 
 pub struct AccountCreate<'a> {
-    pub tenant_id: uuid::Uuid,
     pub external_id: &'a str,
+    pub provider: &'a types::Provider,
     pub name: &'a str,
     pub url: Option<&'a str>,
     pub properties: Option<&'a serde_json::Map<String, serde_json::Value>>,
@@ -218,5 +261,13 @@ pub struct AccountCreate<'a> {
 pub struct AccountUpdate<'a> {
     pub name: Option<&'a str>,
     pub url: Option<&'a str>,
+    pub properties: Option<&'a serde_json::Map<String, serde_json::Value>>,
+}
+
+#[derive(Default)]
+pub struct TenantAccountLink<'a> {
+    pub tenant_id: uuid::Uuid,
+    pub account_id: uuid::Uuid,
+    pub external_id: Option<&'a str>,
     pub properties: Option<&'a serde_json::Map<String, serde_json::Value>>,
 }

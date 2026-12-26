@@ -14,14 +14,14 @@ pub use token::*;
 pub async fn connect(path: impl Into<std::path::PathBuf>) -> Result<SystemStorage, Box<dyn std::error::Error>> {
     let path = path.into();
 
-    if !path.exists() {
-        std::fs::create_dir_all(&path)?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
     }
 
     let pool = sqlx::sqlite::SqlitePoolOptions::new()
         .connect_with(
             sqlx::sqlite::SqliteConnectOptions::new()
-                .filename(path.join("system.db"))
+                .filename(path)
                 .create_if_missing(true),
         )
         .await?;

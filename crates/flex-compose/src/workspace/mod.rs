@@ -3,7 +3,7 @@ mod up;
 
 use flex_core::Extension;
 
-use crate::{ComposeError, Manifest, Merge, ProjectManifest};
+use crate::{Manifest, Merge, ProjectManifest};
 
 pub struct Workspace {
     #[allow(unused)]
@@ -22,12 +22,6 @@ impl Workspace {
 
 pub async fn load(path: std::path::PathBuf) -> Result<Workspace, Box<dyn std::error::Error>> {
     let path = std::path::absolute(&path)?;
-
-    let Some(homedir) = dirs::home_dir() else {
-        return Err(ComposeError::NotFound("User home directory".into()).into());
-    };
-
-    let dir: std::path::PathBuf = format!("{}/.flex", homedir.display()).parse()?;
     let data = tokio::fs::read(&path).await?;
     let mut manifest: ProjectManifest = serde_yaml::from_slice(&data)?;
 
@@ -38,10 +32,6 @@ pub async fn load(path: std::path::PathBuf) -> Result<Workspace, Box<dyn std::er
             let other: Manifest = serde_yaml::from_slice(&data)?;
             manifest.properties.merge(other)?;
         }
-    }
-
-    if !tokio::fs::try_exists(dir.join("projects")).await.unwrap_or_default() {
-        tokio::fs::create_dir(dir.join("projects")).await?;
     }
 
     let extensions = Default::default();

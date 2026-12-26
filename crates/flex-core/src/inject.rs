@@ -23,13 +23,13 @@ impl Container {
         self.try_get_by_type(type_id).await
     }
 
-    pub async fn get_by_type(&self, type_id: std::any::TypeId) -> Option<Arc<dyn std::any::Any>> {
+    pub async fn get_by_type<T: Send + Sync + std::any::Any>(&self, type_id: std::any::TypeId) -> Option<Arc<T>> {
         let entry = self
             .entries
             .iter()
             .find_map(|(key, value)| if key == &type_id { Some(value) } else { None })?;
 
-        Some(entry.resolve().await)
+        entry.resolve().await
     }
 
     pub async fn try_get_by_type<T: Send + Sync + std::any::Any>(
@@ -42,17 +42,16 @@ impl Container {
             .find_map(|(key, value)| if key == &type_id { Some(value) } else { None })
             .ok_or_else(|| CoreError::from_message(format!("type `{}` not found", std::any::type_name::<T>())))?;
 
-        let value = entry.try_resolve().await?;
-        Ok(value)
+        entry.try_resolve().await
     }
 
-    pub async fn get_by_key(&self, key: impl AsRef<str>) -> Option<Arc<dyn std::any::Any>> {
+    pub async fn get_by_key<T: Send + Sync + std::any::Any>(&self, key: impl AsRef<str>) -> Option<Arc<T>> {
         let entry = self
             .entries
             .iter()
             .find_map(|(k, v)| if k == key.as_ref() { Some(v) } else { None })?;
 
-        Some(entry.resolve().await)
+        entry.resolve().await
     }
 
     pub async fn try_get_by_key<T: Send + Sync + std::any::Any>(
@@ -137,16 +136,16 @@ pub enum Entry {
 }
 
 impl Entry {
-    pub async fn resolve(&self) -> Value {
+    pub async fn resolve<T: Send + Sync + std::any::Any>(&self) -> Option<Arc<T>> {
         match self {
-            Self::Value(v) => v.clone(),
-            Self::Factory(f, v) => v.get_or_init(f.as_ref()).await.clone(),
+            Self::Value(v) => v.clone().downcast().ok(),
+            Self::Factory(f, v) => v.get_or_init(f.as_ref()).await.clone().downcast().ok(),
         }
     }
 
     pub async fn try_resolve<T: Send + Sync + std::any::Any>(&self) -> Result<Arc<T>, Box<dyn std::error::Error>> {
         let value = self.resolve().await;
-        let value = value.downcast::<T>().map_err(|_| {
+        let value = value.ok_or_else(|| {
             let message = format!("failed to downcast to type `{}`", std::any::type_name::<T>());
             CoreError::from_message(message)
         })?;

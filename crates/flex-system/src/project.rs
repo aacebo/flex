@@ -1,3 +1,5 @@
+use std::ops::Deref;
+
 use crate::types;
 
 #[derive(Clone)]
@@ -18,6 +20,7 @@ impl ProjectStorage {
                 path,
                 name,
                 version,
+                storage,
                 properties,
                 created_at,
                 updated_at
@@ -37,6 +40,7 @@ impl ProjectStorage {
                 path,
                 name,
                 version,
+                storage,
                 properties,
                 created_at,
                 updated_at
@@ -60,6 +64,7 @@ impl ProjectStorage {
                 path,
                 name,
                 version,
+                storage,
                 properties,
                 created_at,
                 updated_at
@@ -80,6 +85,7 @@ impl ProjectStorage {
                 path,
                 name,
                 version,
+                storage,
                 properties,
                 created_at,
                 updated_at
@@ -90,21 +96,24 @@ impl ProjectStorage {
                 $4,
                 $5,
                 $6,
-                $7
+                $7,
+                $8
             ) RETURNING
                 id,
                 path,
                 name,
                 version,
+                storage,
                 properties,
                 created_at,
                 updated_at
             "#,
         )
-        .bind(uuid::Uuid::new_v4())
-        .bind(args.path)
+        .bind(args.id.copied().unwrap_or(uuid::Uuid::new_v4()))
+        .bind(args.path.display().to_string())
         .bind(args.name)
         .bind(args.version.unwrap_or("0.0.0"))
+        .bind(args.storage.display().to_string())
         .bind(sqlx::types::Json(args.properties.cloned().unwrap_or_default()))
         .bind(time::OffsetDateTime::now_utc())
         .bind(time::OffsetDateTime::now_utc())
@@ -116,6 +125,7 @@ impl ProjectStorage {
         let record = self.get_by_id(id).await?.ok_or_else(|| sqlx::Error::RowNotFound)?;
         let mut name = record.name.as_ref();
         let mut version = record.version.as_ref();
+        let mut storage = record.storage.deref();
         let mut properties = &record.properties;
 
         if let Some(v) = args.name {
@@ -124,6 +134,10 @@ impl ProjectStorage {
 
         if let Some(v) = args.version {
             version = v;
+        }
+
+        if let Some(v) = args.storage {
+            storage = v;
         }
 
         if let Some(v) = args.properties {
@@ -135,14 +149,16 @@ impl ProjectStorage {
             UPDATE projects SET
                 name = $2,
                 version = $3,
-                properties = $4,
-                updated_at = $5
+                storage = $4,
+                properties = $5,
+                updated_at = $6
             WHERE id = $1
             RETURNING
                 id,
                 path,
                 name,
                 version,
+                storage,
                 properties,
                 created_at,
                 updated_at
@@ -151,6 +167,7 @@ impl ProjectStorage {
         .bind(id)
         .bind(name)
         .bind(version)
+        .bind(storage.display().to_string())
         .bind(sqlx::types::Json(properties))
         .bind(time::OffsetDateTime::now_utc())
         .fetch_one(self.pool.as_ref())
@@ -173,15 +190,19 @@ impl ProjectStorage {
 }
 
 pub struct ProjectCreate<'a> {
-    pub path: &'a str,
+    pub id: Option<&'a uuid::Uuid>,
+    pub path: &'a std::path::PathBuf,
     pub name: &'a str,
     pub version: Option<&'a str>,
+    pub storage: &'a std::path::PathBuf,
     pub properties: Option<&'a serde_json::Map<String, serde_json::Value>>,
 }
 
 #[derive(Default)]
 pub struct ProjectUpdate<'a> {
+    pub path: Option<&'a std::path::PathBuf>,
     pub name: Option<&'a str>,
     pub version: Option<&'a str>,
+    pub storage: Option<&'a std::path::PathBuf>,
     pub properties: Option<&'a serde_json::Map<String, serde_json::Value>>,
 }

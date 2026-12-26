@@ -3,9 +3,9 @@ use crate::Merge;
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum EnvFile {
-    String(String),
+    String(std::path::PathBuf),
     Object {
-        path: String,
+        path: std::path::PathBuf,
 
         #[serde(skip_serializing_if = "Option::is_none")]
         required: Option<bool>,

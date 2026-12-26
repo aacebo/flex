@@ -1,6 +1,7 @@
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct Token {
     pub id: uuid::Uuid,
+    pub tenant_id: uuid::Uuid,
     pub account_id: uuid::Uuid,
     pub client_id: String,
     pub audience: String,

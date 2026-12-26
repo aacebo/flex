@@ -1,10 +1,14 @@
+mod env;
 mod project;
 mod resource;
+mod var;
 
+pub use env::*;
 pub use project::*;
 pub use resource::*;
+pub use var::*;
 
-use crate::{Env, Merge, Var};
+use crate::Merge;
 
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Manifest {

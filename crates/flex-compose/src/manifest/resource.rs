@@ -4,7 +4,7 @@ use crate::Merge;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ResourceManifest {
-    pub name: String,
+    pub name: Option<String>,
 
     #[serde(rename = "type")]
     pub kind: ResourceType,

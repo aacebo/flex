@@ -96,6 +96,7 @@ azure_identity = { workspace = true }
 thiserror = { workspace = true }
 
 clap = { version = "4", features = ["derive"] }
+names = { version = "0.14", default-features = false }
 console = { version = "0.16" }
 indicatif = { version = "0.18" }
 comfy-table = { version = "8" }
