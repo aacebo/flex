@@ -24,6 +24,5 @@ serde_json = { workspace = true }
 indexmap = { workspace = true }
 tokio = { workspace = true, features = ["fs"] }
 minijinja = { workspace = true }
-dirs = { workspace = true }
 
 glob = { version = "0.3" }

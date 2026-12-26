@@ -63,17 +63,21 @@ impl Workspace {
         };
 
         let workspace_storage = flex_storage::workspace::connect(&project.storage).await?;
-        let account = system_storage
-            .accounts()
-            .get_by_id(account_id)
-            .await?
-            .ok_or_else(|| ComposeError::NotFound(format!("Account with id `{account_id}`")))?;
-
         let tenant = system_storage
             .tenants()
             .get_by_id(tenant_id)
             .await?
             .ok_or_else(|| ComposeError::NotFound(format!("Tenant with id `{}`", tenant_id)))?;
+
+        let account = system_storage
+            .accounts()
+            .get_by_tenant_account_id(tenant.id, account_id)
+            .await?
+            .ok_or_else(|| {
+                ComposeError::NotFound(format!(
+                    "Account with id `{account_id}` not found in tenant with id `{tenant_id}`"
+                ))
+            })?;
 
         let token = system_storage
             .tokens()

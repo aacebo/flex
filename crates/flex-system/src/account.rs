@@ -10,23 +10,51 @@ impl AccountStorage {
         Self { pool }
     }
 
+    pub async fn get_by_tenant_account_id(
+        &self,
+        tenant_id: uuid::Uuid,
+        account_id: uuid::Uuid,
+    ) -> Result<Option<types::Account>, sqlx::Error> {
+        sqlx::query_as(
+            r#"
+            SELECT
+                accounts.id,
+                tenants_accounts.external_id,
+                accounts.provider,
+                accounts.name,
+                accounts.url,
+                tenants_accounts.properties,
+                tenants_accounts.created_at,
+                accounts.updated_at
+            FROM tenants_accounts
+            LEFT JOIN accounts
+                ON accounts.id = tenants_accounts.account_id
+            WHERE tenants_accounts.tenant_id = $1 AND tenants_accounts.account_id = $2
+            "#,
+        )
+        .bind(tenant_id)
+        .bind(account_id)
+        .fetch_optional(self.pool.as_ref())
+        .await
+    }
+
     pub async fn get_by_tenant_id(&self, tenant_id: uuid::Uuid) -> Result<Vec<types::Account>, sqlx::Error> {
         sqlx::query_as(
             r#"
             SELECT
                 accounts.id,
-                accounts.external_id,
+                tenants_accounts.external_id,
                 accounts.provider,
                 accounts.name,
                 accounts.url,
-                accounts.properties,
-                accounts.created_at,
+                tenants_accounts.properties,
+                tenants_accounts.created_at,
                 accounts.updated_at
             FROM tenants_accounts
             LEFT JOIN accounts
                 ON accounts.id = tenants_accounts.account_id
             WHERE tenants_accounts.tenant_id = $1
-            ORDER BY accounts.created_at DESC
+            ORDER BY tenants_accounts.created_at DESC
             "#,
         )
         .bind(tenant_id)
@@ -90,17 +118,18 @@ impl AccountStorage {
             r#"
             SELECT
                 accounts.id,
-                accounts.external_id,
+                tenants_accounts.external_id,
                 accounts.provider,
                 accounts.name,
                 accounts.url,
-                accounts.properties,
-                accounts.created_at,
+                tenants_accounts.properties,
+                tenants_accounts.created_at,
                 accounts.updated_at
-            FROM accounts
-            LEFT JOIN tenants_accounts
+            FROM tenants_accounts
+            LEFT JOIN accounts
                 ON accounts.id = tenants_accounts.account_id
             WHERE tenants_accounts.tenant_id = $1 AND tenants_accounts.external_id = $2
+            ORDER BY tenants_accounts.created_at DESC
             "#,
         )
         .bind(tenant_id)

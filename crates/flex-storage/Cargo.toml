@@ -22,4 +22,3 @@ flex-system = { workspace = true, optional = true }
 flex-workspace = { workspace = true, optional = true }
 
 async-trait = { workspace = true }
-uuid = { workspace = true }
