@@ -150,6 +150,13 @@ impl FromIterator<(String, serde_json::Value)> for Scope {
     }
 }
 
+impl Extend<(String, serde_json::Value)> for Scope {
+    fn extend<T: IntoIterator<Item = (String, serde_json::Value)>>(&mut self, iter: T) {
+        let mut entries = self.entries.write().unwrap();
+        entries.extend(iter);
+    }
+}
+
 impl minijinja::value::Object for Scope {
     fn repr(self: &std::sync::Arc<Self>) -> minijinja::value::ObjectRepr {
         minijinja::value::ObjectRepr::Map
