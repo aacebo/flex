@@ -8,7 +8,9 @@ pub use project::*;
 pub use resource::*;
 pub use var::*;
 
-use crate::Merge;
+use flex_core::Context;
+
+use crate::{Merge, Render, ScopeContext};
 
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Manifest {
@@ -67,6 +69,19 @@ impl Merge for Manifest {
             } else {
                 self.extra.insert(key, value);
             }
+        }
+
+        Ok(())
+    }
+}
+
+#[async_trait::async_trait]
+impl Render for Manifest {
+    async fn render(&mut self, context: &Context) -> Result<(), Box<dyn std::error::Error>> {
+        for (key, manifest) in &mut self.resources {
+            let scope = context.try_scope().await?.child(key)?;
+            let context = context.clone().with_ptr(scope.clone());
+            manifest.render(&context).await?;
         }
 
         Ok(())

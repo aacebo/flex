@@ -44,6 +44,9 @@ pub async fn run(context: &Context, args: Args) -> Result<(), Error> {
         .await
         .map_err(Error::Context)?;
 
-    workspace.up(context, *tenant_id, *account_id).await.map_err(Error::Compose)?;
+    workspace
+        .down(context, *tenant_id, *account_id)
+        .await
+        .map_err(Error::Compose)?;
     Ok(())
 }

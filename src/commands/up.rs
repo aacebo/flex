@@ -27,7 +27,7 @@ pub async fn run(context: &Context, args: Args) -> Result<(), Error> {
         return Err(Error::NotFound("project file".into()));
     };
 
-    let workspace = flex_compose::load(project_manifest_path)
+    let mut workspace = flex_compose::load(project_manifest_path)
         .await
         .map_err(Error::Compose)?
         .with(flex_a365::A365Extension)

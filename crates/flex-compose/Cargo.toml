@@ -17,6 +17,7 @@ flex-storage = { workspace = true, features = ["workspace"] }
 
 uuid = { workspace = true }
 time = { workspace = true }
+async-trait = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }
 serde_yaml = { workspace = true }

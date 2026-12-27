@@ -1,138 +1,166 @@
-use minijinja::value::ObjectExt;
+use flex_core::Context;
 
-#[derive(Debug, Clone)]
+#[async_trait::async_trait]
+pub trait ScopeContext {
+    async fn scope(&self) -> Option<std::sync::Arc<Scope>>;
+    async fn try_scope(&self) -> Result<std::sync::Arc<Scope>, Box<dyn std::error::Error>>;
+    fn with_scope(&self, scope: std::sync::Arc<Scope>) -> Context;
+}
+
+#[async_trait::async_trait]
+impl ScopeContext for Context {
+    async fn scope(&self) -> Option<std::sync::Arc<Scope>> {
+        self.get().await
+    }
+
+    async fn try_scope(&self) -> Result<std::sync::Arc<Scope>, Box<dyn std::error::Error>> {
+        self.try_get().await
+    }
+
+    fn with_scope(&self, scope: std::sync::Arc<Scope>) -> Context {
+        self.clone().with_ptr(scope)
+    }
+}
+
+#[derive(Debug, Default, Clone)]
 pub struct Scope {
     /// the parent scope if one exists
     parent: Option<std::sync::Arc<Self>>,
 
     /// the locally scoped context state
-    value: minijinja::Value,
+    entries: std::sync::Arc<std::sync::RwLock<std::collections::BTreeMap<String, serde_json::Value>>>,
 }
 
 impl Scope {
-    pub fn new(value: impl Into<minijinja::Value>) -> Self {
+    pub fn new() -> Self {
         Self {
             parent: None,
-            value: value.into(),
+            entries: Default::default(),
         }
     }
 
-    pub fn get(&self, key: impl AsRef<str>) -> Result<minijinja::Value, minijinja::Error> {
-        let key: minijinja::Value = key.as_ref().into();
-        self.value.get_item(&key)
+    pub fn from_map(iter: impl IntoIterator<Item = (String, serde_json::Value)>) -> Self {
+        Self {
+            parent: None,
+            entries: std::sync::Arc::new(std::sync::RwLock::new(iter.into_iter().collect())),
+        }
     }
 
-    /// create a nested child scope
-    pub fn child(
-        self: &std::sync::Arc<Self>,
-        key: impl Into<minijinja::Value>,
-    ) -> Result<std::sync::Arc<Self>, minijinja::Error> {
-        let key = key.into();
-        let value = self.value.get_item(&key)?;
+    pub fn from_list(iter: impl IntoIterator<Item = (usize, serde_json::Value)>) -> Self {
+        Self {
+            parent: None,
+            entries: std::sync::Arc::new(std::sync::RwLock::new(
+                iter.into_iter().map(|(i, value)| (i.to_string(), value)).collect(),
+            )),
+        }
+    }
 
-        Ok(std::sync::Arc::new(Self {
-            parent: Some(self.clone()),
-            value,
-        }))
+    pub fn contains(&self, key: impl AsRef<str>) -> bool {
+        let entries = self.entries.read().unwrap();
+        entries.contains_key(key.as_ref())
+    }
+
+    pub fn get(&self, key: impl AsRef<str>) -> Option<serde_json::Value> {
+        let entries = self.entries.read().unwrap();
+
+        match entries.get(key.as_ref()) {
+            None => {
+                if let Some(parent) = &self.parent {
+                    parent.get(key)
+                } else {
+                    None
+                }
+            }
+            Some(value) => serde_json::from_value(value.clone()).ok(),
+        }
+    }
+
+    pub fn set(&self, key: impl Into<String>, value: impl Into<serde_json::Value>) {
+        let key = key.into();
+
+        if let Some(parent) = &self.parent
+            && parent.contains(&key)
+        {
+            parent.set(key, value);
+        } else {
+            let mut entries = self.entries.write().unwrap();
+            entries.insert(key, value.into());
+        }
     }
 
     /// render a template string in the current scope
-    pub fn render(self: &std::sync::Arc<Self>, src: &str) -> Result<String, minijinja::Error> {
+    pub fn render(&self, src: &str) -> Result<String, minijinja::Error> {
         let mut env = minijinja::Environment::new();
 
-        env.set_auto_escape_callback(|_| minijinja::AutoEscape::Json);
+        env.set_auto_escape_callback(|_| minijinja::AutoEscape::None);
         env.set_syntax(
             minijinja::syntax::SyntaxConfig::builder()
                 .variable_delimiters("${{", "}}")
                 .build()?,
         );
 
-        let object = minijinja::value::DynObject::new(self.clone());
+        let object = minijinja::value::DynObject::new(self.clone().into());
         env.render_str(src, object)
+    }
+
+    /// create a nested child scope
+    pub fn child(self: &std::sync::Arc<Self>, key: impl AsRef<str>) -> Result<std::sync::Arc<Self>, minijinja::Error> {
+        let entries = self.entries.read().unwrap();
+        let value = entries.get(key.as_ref()).ok_or(minijinja::Error::new(
+            minijinja::ErrorKind::InvalidOperation,
+            format!("Scope key `{}` not found", key.as_ref()),
+        ))?;
+
+        match value.clone() {
+            serde_json::Value::Object(map) => Ok(std::sync::Arc::new(Self {
+                parent: Some(self.clone()),
+                entries: std::sync::Arc::new(std::sync::RwLock::new(
+                    map.clone()
+                        .into_iter()
+                        .chain([("this".into(), serde_json::Value::Object(map))])
+                        .collect(),
+                )),
+            })),
+            serde_json::Value::Array(array) => Ok(std::sync::Arc::new(Self {
+                parent: Some(self.clone()),
+                entries: std::sync::Arc::new(std::sync::RwLock::new(
+                    array
+                        .clone()
+                        .into_iter()
+                        .enumerate()
+                        .map(|(i, value)| (i.to_string(), value))
+                        .chain([("this".into(), serde_json::Value::Array(array))])
+                        .collect(),
+                )),
+            })),
+            scalar => Ok(std::sync::Arc::new(Self {
+                parent: Some(self.clone()),
+                entries: std::sync::Arc::new(std::sync::RwLock::new([("this".into(), scalar)].into_iter().collect())),
+            })),
+        }
     }
 }
 
-impl Default for Scope {
-    fn default() -> Self {
+impl FromIterator<(String, serde_json::Value)> for Scope {
+    fn from_iter<T: IntoIterator<Item = (String, serde_json::Value)>>(iter: T) -> Self {
         Self {
             parent: None,
-            value: minijinja::context! {},
+            entries: std::sync::Arc::new(std::sync::RwLock::new(iter.into_iter().collect())),
         }
     }
 }
 
 impl minijinja::value::Object for Scope {
     fn repr(self: &std::sync::Arc<Self>) -> minijinja::value::ObjectRepr {
-        if let Some(object) = self.value.as_object() {
-            return object.repr();
-        }
-
-        if let Some(parent) = &self.parent {
-            return parent.repr();
-        }
-
-        minijinja::value::ObjectRepr::Plain
+        minijinja::value::ObjectRepr::Map
     }
 
     fn get_value(self: &std::sync::Arc<Self>, key: &minijinja::Value) -> Option<minijinja::Value> {
-        self.value.get_item(key).ok()
+        let value = self.get(key.as_str()?)?;
+        serde_json::from_value(value).ok()
     }
 
     fn enumerate(self: &std::sync::Arc<Self>) -> minijinja::value::Enumerator {
-        if let Some(object) = self.value.as_object()
-            && let Some(parent) = &self.parent
-        {
-            return {
-                let mut seen = std::collections::HashSet::new();
-
-                minijinja::value::Enumerator::Iter(Box::new(
-                    object
-                        .try_iter()
-                        .into_iter()
-                        .flatten()
-                        .chain(parent.try_iter().into_iter().flatten())
-                        .filter(move |key| seen.insert(key.clone())),
-                ))
-            };
-        }
-
-        if let Some(object) = self.value.as_object() {
-            return object.enumerate();
-        }
-
-        if let Some(parent) = &self.parent {
-            return parent.enumerate();
-        }
-
         minijinja::value::Enumerator::NonEnumerable
-    }
-
-    fn is_true(self: &std::sync::Arc<Self>) -> bool {
-        self.value.is_true()
-    }
-
-    fn call(
-        self: &std::sync::Arc<Self>,
-        state: &mut minijinja::State<'_, '_>,
-        args: &[minijinja::Value],
-    ) -> Result<minijinja::Value, minijinja::Error> {
-        self.value.call(state, args)
-    }
-
-    fn call_method(
-        self: &std::sync::Arc<Self>,
-        state: &mut minijinja::State<'_, '_>,
-        method: &str,
-        args: &[minijinja::Value],
-    ) -> Result<minijinja::Value, minijinja::Error> {
-        self.value.call_method(state, method, args)
-    }
-
-    fn custom_cmp(self: &std::sync::Arc<Self>, other: &minijinja::value::DynObject) -> Option<std::cmp::Ordering> {
-        if let Some(object) = self.value.as_object() {
-            object.custom_cmp(other)
-        } else {
-            None
-        }
     }
 }

@@ -26,6 +26,7 @@ impl AccountContext for Context {
 pub struct Account {
     pub id: String,
     pub tenant_id: String,
+    pub audience: String,
     pub scopes: Vec<String>,
     pub access_token: String,
     pub expires_at: Option<time::OffsetDateTime>,

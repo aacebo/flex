@@ -20,6 +20,11 @@ impl Context {
         }
     }
 
+    pub fn with_ptr<T: Send + Sync + std::any::Any>(mut self, value: std::sync::Arc<T>) -> Self {
+        self.properties.add(value);
+        self
+    }
+
     pub fn with_key<T: Send + Sync + std::any::Any>(mut self, key: impl AsRef<str>, value: T) -> Self {
         self.properties.add_key(key, value.into());
         self

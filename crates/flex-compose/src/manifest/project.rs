@@ -1,4 +1,6 @@
-use crate::{Manifest, Scope};
+use flex_core::Context;
+
+use crate::{Manifest, Render, Scope};
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ProjectManifest {
@@ -15,14 +17,20 @@ pub struct ProjectManifest {
 }
 
 impl ProjectManifest {
-    pub fn scope(&self) -> std::sync::Arc<Scope> {
-        let value = minijinja::context! {
-            name => &self.name,
-            version => &self.version,
-            resources => minijinja::Value::from(minijinja::value::Serde(&self.properties.resources))
-        };
+    pub fn scope(&self) -> Result<std::sync::Arc<Scope>, Box<dyn std::error::Error>> {
+        Ok(Scope::from_map([
+            ("name".into(), self.name.clone().into()),
+            ("version".into(), self.version.clone().into()),
+            ("resources".into(), serde_json::to_value(self.properties.resources.clone())?),
+        ])
+        .into())
+    }
+}
 
-        Scope::new(value).into()
+#[async_trait::async_trait]
+impl Render for ProjectManifest {
+    async fn render(&mut self, context: &Context) -> Result<(), Box<dyn std::error::Error>> {
+        self.properties.render(context).await
     }
 }
 

@@ -1,11 +1,11 @@
 use flex_core::{AccountContext, Context};
 use flex_storage::{system::SystemStorageContext, workspace::WorkspaceStorageContext};
 
-use crate::{ComposeError, ProjectStorageLocation, Workspace};
+use crate::{ComposeError, ProjectStorageLocation, Render, ScopeContext, Workspace};
 
 impl Workspace {
     pub async fn up(
-        &self,
+        &mut self,
         context: &Context,
         tenant_id: uuid::Uuid,
         account_id: uuid::Uuid,
@@ -94,21 +94,27 @@ impl Workspace {
             .into());
         };
 
+        let root = self.manifest.scope()?;
+        let parent = root.child("resources")?;
         let context = context
             .clone()
             .with_key("project.name", self.manifest.name.clone())
             .with_key("project.version", self.manifest.version.clone())
             .with_workspace_storage(workspace_storage.clone())
+            .with_scope(parent.clone())
             .with_account(flex_core::Account {
                 id: account.external_id.clone(),
                 tenant_id: tenant.external_id.clone(),
+                audience: token.audience.clone(),
                 scopes: token.scopes.into_inner(),
                 access_token: token.access_token,
                 expires_at: token.expires_at,
                 properties: account.properties.clone(),
             });
 
-        for (name, manifest) in &self.manifest.properties.resources {
+        for (name, manifest) in &mut self.manifest.properties.resources {
+            let scope = parent.child(name)?;
+            let context = context.with_scope(scope.clone());
             let extension = self
                 .extensions
                 .get(&manifest.kind.namespace)
@@ -117,6 +123,8 @@ impl Workspace {
             let resource_extension = extension.as_resource().ok_or_else(|| {
                 ComposeError::Compatibility(format!("Extension `{}` is not able to manage resources", extension.name()))
             })?;
+
+            manifest.render(&context).await?;
 
             let resource_name = manifest
                 .name
@@ -136,6 +144,7 @@ impl Workspace {
                     )
                     .await?;
 
+                parent.set(name, serde_json::to_value(&res)?);
                 workspace_storage
                     .resources()
                     .update(
@@ -158,6 +167,7 @@ impl Workspace {
                     )
                     .await?;
 
+                parent.set(name, serde_json::to_value(&res)?);
                 workspace_storage
                     .resources()
                     .create(flex_storage::workspace::ResourceCreate {
