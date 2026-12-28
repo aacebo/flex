@@ -4,7 +4,7 @@ use crate::{Context, CoreError};
 pub trait ResourceExtension {
     async fn create(&self, context: &Context, req: ResourceRequest) -> Result<ResourceResponse, CoreError>;
     async fn update(&self, context: &Context, id: &str, req: ResourceRequest) -> Result<ResourceResponse, CoreError>;
-    async fn delete(&self, context: &Context, id: &str) -> Result<(), CoreError>;
+    async fn delete(&self, context: &Context, id: &str, req: ResourceRequest) -> Result<(), CoreError>;
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]

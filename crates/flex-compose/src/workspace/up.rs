@@ -1,4 +1,4 @@
-use flex_core::{AccountContext, Context, CoreError};
+use flex_core::{AccessToken, AccountContext, Context, CoreError};
 use flex_schema::Validate;
 use flex_storage::{system::SystemStorageContext, workspace::WorkspaceStorageContext};
 
@@ -80,20 +80,10 @@ impl Workspace {
                 ))
             })?;
 
-        let token = system_storage
+        let tokens = system_storage
             .tokens()
             .get_by_tenant_account_id(tenant.id, account.id)
-            .await?
-            .first()
-            .cloned();
-
-        let Some(token) = token else {
-            return Err(ComposeError::Unauthorized(format!(
-                "Token not found for account `{}`, use `flex login` to sign in.",
-                account.name
-            ))
-            .into());
-        };
+            .await?;
 
         let root = self.scope()?;
         let mut error = CoreError::default();
@@ -122,10 +112,17 @@ impl Workspace {
             .with_account(flex_core::Account {
                 id: account.external_id.clone(),
                 tenant_id: tenant.external_id.clone(),
-                audience: token.audience.clone(),
-                scopes: token.scopes.into_inner(),
-                access_token: token.access_token,
-                expires_at: token.expires_at,
+                name: account.name.clone(),
+                tokens: tokens
+                    .into_iter()
+                    .map(|token| AccessToken {
+                        audience: token.audience.clone(),
+                        scopes: token.scopes.into_inner(),
+                        access_token: token.access_token,
+                        expires_at: token.expires_at,
+                        properties: Default::default(),
+                    })
+                    .collect(),
                 properties: account.properties.clone(),
             });
 

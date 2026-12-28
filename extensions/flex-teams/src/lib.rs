@@ -36,7 +36,7 @@ impl ResourceExtension for TeamsExtension {
         todo!()
     }
 
-    async fn delete(&self, _context: &Context, _id: &str) -> Result<(), CoreError> {
+    async fn delete(&self, _context: &Context, _id: &str, _req: ResourceRequest) -> Result<(), CoreError> {
         todo!()
     }
 }

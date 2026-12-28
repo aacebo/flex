@@ -4,7 +4,7 @@ mod resource;
 pub use client::*;
 pub use resource::*;
 
-use flex_core::{Context, CoreError, Extension, ResourceExtension, ResourceRequest, ResourceResponse};
+use flex_core::{Context, CoreError, Extension, Permissions, ResourceExtension, ResourceRequest, ResourceResponse};
 
 pub struct A365Extension;
 
@@ -19,6 +19,15 @@ impl Extension for A365Extension {
 
     fn description(&self) -> &'static str {
         "Microsoft’s platform for managing and governing AI agents."
+    }
+
+    fn permissions(&self) -> Permissions {
+        Permissions::new()
+            .user("ea9ffc3e-8a23-4a7d-836d-234d7c7565c1", Vec::<String>::new())
+            .user(
+                "https://graph.microsoft.com",
+                ["AgentRegistration.Read.All", "AgentRegistration.ReadWrite.All"],
+            )
     }
 
     fn as_resource(&self) -> Option<&dyn ResourceExtension> {
@@ -36,7 +45,7 @@ impl ResourceExtension for A365Extension {
         todo!()
     }
 
-    async fn delete(&self, _context: &Context, _id: &str) -> Result<(), CoreError> {
+    async fn delete(&self, _context: &Context, _id: &str, _req: ResourceRequest) -> Result<(), CoreError> {
         todo!()
     }
 }
