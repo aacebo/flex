@@ -772,6 +772,7 @@ dependencies = [
  "async-trait",
  "dotenvy",
  "flex-core",
+ "flex-identity",
  "flex-schema",
  "flex-storage",
  "glob",

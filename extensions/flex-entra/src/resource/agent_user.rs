@@ -8,9 +8,11 @@ pub struct EntraAgentUser {
     pub name: Option<String>,
 
     pub identity: String,
+    #[serde(alias = "userPrincipalName")]
     pub principal: String,
 
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(alias = "mailNickname")]
     pub nickname: Option<String>,
 
     #[serde(default = "defaults::enabled")]

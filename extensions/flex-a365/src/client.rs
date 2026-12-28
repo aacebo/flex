@@ -1,75 +1,105 @@
-use flex_core::{AccountContext, ApiClient, Context, CoreError};
+use flex_core::{ApiClient, Context, CoreError};
+
+use crate::token;
 
 #[derive(Debug, Clone)]
 pub struct A365Client {
-    graph: ApiClient,
-    messaging: ApiClient,
+    context: Context,
 }
 
 impl A365Client {
     pub async fn new(context: &Context) -> Result<Self, CoreError> {
-        let account = context.try_account().await?;
-        let mut credential = flex_identity::azure::AzureStaticTokenCredential::new(&account.scopes, &account.access_token);
-
-        if let Some(expires_at) = account.expires_at {
-            credential = credential.expires(expires_at);
-        }
-
-        let credential = std::sync::Arc::new(credential);
-
         Ok(Self {
-            graph: ApiClient::new(
-                credential.clone(),
-                "https://graph.microsoft.com/beta/",
-                "https://graph.microsoft.com/.default",
-            )?,
-            messaging: ApiClient::new(
-                credential.clone(),
-                "https://agent365.svc.cloud.microsoft/",
-                "ea9ffc3e-8a23-4a7d-836d-234d7c7565c1/.default",
-            )?,
+            context: context.clone(),
         })
     }
 
+    async fn graph(&self, permissions: &[&str]) -> Result<ApiClient, CoreError> {
+        let scope = "https://graph.microsoft.com/.default";
+        let credential = token::credential(&self.context, token::GRAPH, scope, permissions, &[]).await?;
+
+        ApiClient::new(credential, "https://graph.microsoft.com/beta/", scope)
+    }
+
+    async fn messaging(&self) -> Result<ApiClient, CoreError> {
+        let resource = "ea9ffc3e-8a23-4a7d-836d-234d7c7565c1";
+        let scope = "ea9ffc3e-8a23-4a7d-836d-234d7c7565c1/.default";
+        let credential = token::credential(&self.context, resource, scope, &[], &[]).await?;
+
+        ApiClient::new(credential, "https://agent365.svc.cloud.microsoft/", scope)
+    }
+
     pub async fn create_registration(&self, input: &AgentRegistration) -> Result<AgentRegistration, CoreError> {
-        let url = self.graph.url(&["copilot", "agentRegistrations"])?;
-        self.graph
-            .json(reqwest::Method::POST, url, Some(serde_json::to_value(input)?))
+        let graph = self.graph(&["AgentRegistration.ReadWrite.All"]).await?;
+        let url = graph.url(&["copilot", "agentRegistrations"])?;
+        let body = serde_json::to_value(input)?;
+        let response = graph
+            .request(reqwest::Method::POST, url, Some(body))
             .await
+            .map_err(|err| err.to_string());
+        let response = response.map_err(CoreError::from_message)?;
+
+        response.json().await.map_err(CoreError::from_error)
     }
 
     pub async fn get_registration(&self, id: &str) -> Result<AgentRegistration, CoreError> {
-        let url = self.graph.url(&["copilot", "agentRegistrations", id])?;
-        self.graph.json(reqwest::Method::GET, url, None).await
+        let graph = self
+            .graph(&["AgentRegistration.Read.All", "AgentRegistration.ReadWrite.All"])
+            .await?;
+        let url = graph.url(&["copilot", "agentRegistrations", id])?;
+        let response = graph
+            .request(reqwest::Method::GET, url, None)
+            .await
+            .map_err(|err| err.to_string());
+        let response = response.map_err(CoreError::from_message)?;
+
+        response.json().await.map_err(CoreError::from_error)
     }
 
     pub async fn update_registration(&self, id: &str, input: &AgentRegistration) -> Result<(), CoreError> {
-        let url = self.graph.url(&["copilot", "agentRegistrations", id])?;
-        self.graph
-            .request(reqwest::Method::PATCH, url, Some(serde_json::to_value(input)?))
-            .await?;
+        let graph = self.graph(&["AgentRegistration.ReadWrite.All"]).await?;
+        let url = graph.url(&["copilot", "agentRegistrations", id])?;
+        let body = serde_json::to_value(input)?;
+        graph.request(reqwest::Method::PATCH, url, Some(body)).await?;
         Ok(())
     }
 
     pub async fn delete_registration(&self, id: &str) -> Result<(), CoreError> {
-        let url = self.graph.url(&["copilot", "agentRegistrations", id])?;
-        self.graph.request(reqwest::Method::DELETE, url, None).await?;
+        let graph = self.graph(&["AgentRegistration.ReadWrite.All"]).await?;
+        let url = graph.url(&["copilot", "agentRegistrations", id])?;
+        graph.request(reqwest::Method::DELETE, url, None).await?;
         Ok(())
     }
 
     pub async fn create_messaging_endpoint(&self, input: &MessagingEndpoint) -> Result<(), CoreError> {
-        let url = self.messaging.url(&["agents", "botManagement", "createAgentBlueprint"])?;
-        self.messaging
-            .request(reqwest::Method::POST, url, Some(serde_json::to_value(input)?))
-            .await?;
+        let messaging = self.messaging().await?;
+        let url = messaging.url(&["agents", "botManagement", "createAgentBlueprint"])?;
+        let body = serde_json::to_value(input)?;
+        messaging.request(reqwest::Method::POST, url, Some(body)).await?;
+        Ok(())
+    }
+
+    pub async fn update_messaging_endpoint(&self, blueprint_id: &str, callback_uri: &str) -> Result<(), CoreError> {
+        let resource = "https://dev.teams.microsoft.com";
+        let scope = "https://dev.teams.microsoft.com/AppDefinitions.ReadWrite";
+        let credential = token::credential(&self.context, resource, scope, &["AppDefinitions.ReadWrite"], &[]).await?;
+        let client = ApiClient::new(credential, "https://dev.teams.microsoft.com/cosmicprodamer/v1.0/", scope)?;
+        let url = client.url(&["agentblueprints", blueprint_id, "backendConfiguration"])?;
+        let body = serde_json::json!({
+            "type": "apiBased",
+            "apiBased": { "callbackUri": callback_uri },
+            "botBased": null,
+        });
+        client.request(reqwest::Method::PUT, url, Some(body)).await?;
+
         Ok(())
     }
 
     pub async fn delete_messaging_endpoint(&self, input: &MessagingEndpointId) -> Result<(), CoreError> {
-        let url = self.messaging.url(&["agents", "botManagement", "deleteAgentBlueprint"])?;
-        self.messaging
-            .request(reqwest::Method::DELETE, url, Some(serde_json::to_value(input)?))
-            .await?;
+        let messaging = self.messaging().await?;
+        let url = messaging.url(&["agents", "botManagement", "deleteAgentBlueprint"])?;
+        let body = serde_json::to_value(input)?;
+        messaging.request(reqwest::Method::DELETE, url, Some(body)).await?;
         Ok(())
     }
 }

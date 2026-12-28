@@ -1,4 +1,6 @@
-use flex_core::{AccountContext, ApiClient, Context, CoreError};
+use flex_core::{ApiClient, Context, CoreError};
+
+use crate::token;
 
 #[derive(Debug, Clone)]
 pub struct EntraClient {
@@ -7,14 +9,26 @@ pub struct EntraClient {
 
 impl EntraClient {
     pub async fn new(context: &Context) -> Result<Self, CoreError> {
-        let account = context.try_account().await?;
-        let mut credential = flex_identity::azure::AzureStaticTokenCredential::new(&account.scopes, &account.access_token);
+        Self::with_permissions(context, &[]).await
+    }
 
-        if let Some(expires_at) = account.expires_at {
-            credential = credential.expires(expires_at);
-        }
+    pub(crate) async fn with_permissions(context: &Context, permissions: &[&str]) -> Result<Self, CoreError> {
+        Self::with_required_permissions(context, permissions, &[]).await
+    }
 
-        let credential = std::sync::Arc::new(credential);
+    pub(crate) async fn with_required_permissions(
+        context: &Context,
+        permissions: &[&str],
+        required: &[&str],
+    ) -> Result<Self, CoreError> {
+        let credential = token::credential(
+            context,
+            token::GRAPH,
+            "https://graph.microsoft.com/.default",
+            permissions,
+            required,
+        )
+        .await?;
 
         Ok(Self {
             client: ApiClient::new(
@@ -89,38 +103,50 @@ impl<T: serde::Serialize + serde::de::DeserializeOwned> EntraCollection<T> {
     }
 
     pub async fn list(&self) -> Result<Vec<T>, CoreError> {
-        self.client.list(self.collection_url()?).await
+        let url = self.collection_url()?;
+
+        self.client.list(url).await
     }
 
     pub async fn get(&self, id: &str) -> Result<T, CoreError> {
-        self.client.json(reqwest::Method::GET, self.item_url(id, false)?, None).await
+        let url = self.item_url(id, false)?;
+
+        let response = self
+            .client
+            .request(reqwest::Method::GET, url, None)
+            .await
+            .map_err(|err| err.to_string());
+        let response = response.map_err(CoreError::from_message)?;
+
+        response.json().await.map_err(CoreError::from_error)
     }
 
     pub async fn create(&self, input: &T) -> Result<T, CoreError> {
-        self.client
-            .json(
-                reqwest::Method::POST,
-                self.collection_url()?,
-                Some(serde_json::to_value(input)?),
-            )
+        let url = self.collection_url()?;
+        let body = serde_json::to_value(input)?;
+
+        let response = self
+            .client
+            .request(reqwest::Method::POST, url, Some(body))
             .await
+            .map_err(|err| err.to_string());
+        let response = response.map_err(CoreError::from_message)?;
+
+        response.json().await.map_err(CoreError::from_error)
     }
 
     pub async fn update(&self, id: &str, input: &T) -> Result<(), CoreError> {
-        self.client
-            .request(
-                reqwest::Method::PATCH,
-                self.item_url(id, false)?,
-                Some(serde_json::to_value(input)?),
-            )
-            .await?;
+        let url = self.item_url(id, false)?;
+        let body = serde_json::to_value(input)?;
+
+        self.client.request(reqwest::Method::PATCH, url, Some(body)).await?;
         Ok(())
     }
 
     pub async fn delete(&self, id: &str) -> Result<(), CoreError> {
-        self.client
-            .request(reqwest::Method::DELETE, self.item_url(id, true)?, None)
-            .await?;
+        let url = self.item_url(id, true)?;
+
+        self.client.request(reqwest::Method::DELETE, url, None).await?;
         Ok(())
     }
 }
@@ -178,6 +204,9 @@ pub struct GraphAgentIdentity {
     #[serde(skip_serializing)]
     pub id: Option<String>,
 
+    #[serde(skip_serializing)]
+    pub app_id: Option<String>,
+
     #[serde(skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
 
@@ -217,4 +246,42 @@ pub struct GraphAgentUser {
 
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn agent_user_paths_match_graph_contract() {
+        let credential = flex_identity::azure::AzureStaticTokenCredential::new(&["scope".into()], "token");
+        let client = ApiClient::new(std::sync::Arc::new(credential), "https://graph.microsoft.com/v1.0/", "scope").unwrap();
+        let collection = EntraCollection::<GraphAgentUser>::new(&client, "users", Some("microsoft.graph.agentUser"), true);
+
+        assert_eq!(
+            collection.collection_url().unwrap().as_str(),
+            "https://graph.microsoft.com/v1.0/users/microsoft.graph.agentUser"
+        );
+        assert_eq!(
+            collection.item_url("user-id", false).unwrap().as_str(),
+            "https://graph.microsoft.com/v1.0/users/microsoft.graph.agentUser/user-id"
+        );
+    }
+
+    #[test]
+    fn blueprint_delete_targets_base_application() {
+        let credential = flex_identity::azure::AzureStaticTokenCredential::new(&["scope".into()], "token");
+        let client = ApiClient::new(std::sync::Arc::new(credential), "https://graph.microsoft.com/v1.0/", "scope").unwrap();
+        let collection = EntraCollection::<GraphAgentIdentityBlueprint>::new(
+            &client,
+            "applications",
+            Some("microsoft.graph.agentIdentityBlueprint"),
+            false,
+        );
+
+        assert_eq!(
+            collection.item_url("blueprint-id", true).unwrap().as_str(),
+            "https://graph.microsoft.com/v1.0/applications/blueprint-id"
+        );
+    }
 }

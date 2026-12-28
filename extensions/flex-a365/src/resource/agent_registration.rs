@@ -18,16 +18,22 @@ pub struct A365AgentRegistration {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub owners: Vec<String>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(alias = "managedByAppId", skip_serializing_if = "Option::is_none")]
     pub managed_by: Option<String>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(alias = "createdBy", skip_serializing_if = "Option::is_none")]
     pub created_by: Option<String>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(alias = "sourceCreatedDateTime", skip_serializing_if = "Option::is_none")]
+    pub source_created_date_time: Option<String>,
+
+    #[serde(alias = "sourceLastModifiedDateTime", skip_serializing_if = "Option::is_none")]
+    pub source_last_modified_date_time: Option<String>,
+
+    #[serde(alias = "sourceAgentId", skip_serializing_if = "Option::is_none")]
     pub source_id: Option<String>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(alias = "originatingStore", skip_serializing_if = "Option::is_none")]
     pub source: Option<String>,
 
     #[serde(skip_serializing_if = "Option::is_none")]

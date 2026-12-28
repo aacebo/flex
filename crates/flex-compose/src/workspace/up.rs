@@ -1,4 +1,5 @@
-use flex_core::{AccessToken, AccountContext, Context, CoreError};
+use flex_core::{AccountContext, Context, CoreError};
+use flex_identity::token::AccessToken;
 use flex_schema::Validate;
 use flex_storage::{system::SystemStorageContext, workspace::WorkspaceStorageContext};
 
