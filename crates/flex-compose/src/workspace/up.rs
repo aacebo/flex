@@ -1,4 +1,5 @@
-use flex_core::{AccountContext, Context};
+use flex_core::{AccountContext, Context, CoreError};
+use flex_schema::Validate;
 use flex_storage::{system::SystemStorageContext, workspace::WorkspaceStorageContext};
 
 use crate::{ComposeError, ProjectStorageLocation, Render, ScopeContext, Workspace};
@@ -94,7 +95,23 @@ impl Workspace {
             .into());
         };
 
-        let root = self.manifest.scope()?;
+        let root = self.scope()?;
+        let mut error = CoreError::default();
+
+        if let Some(serde_json::Value::Object(object)) = root.get("env") {
+            for (name, schema) in &self.manifest.properties.vars {
+                let Some(value) = object.get(name) else { continue };
+
+                if let Err(err) = schema.validate("", value) {
+                    error = error.error(ComposeError::Validation(err.to_string()));
+                }
+            }
+        }
+
+        if !error.is_empty() {
+            return Err(error.into());
+        }
+
         let parent = root.child("resources")?;
         let context = context
             .clone()

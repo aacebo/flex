@@ -55,6 +55,11 @@ impl Scope {
         }
     }
 
+    pub fn with_parent(mut self, parent: impl Into<std::sync::Arc<Self>>) -> Self {
+        self.parent = Some(parent.into());
+        self
+    }
+
     pub fn contains(&self, key: impl AsRef<str>) -> bool {
         let entries = self.entries.read().unwrap();
         entries.contains_key(key.as_ref())
@@ -76,16 +81,8 @@ impl Scope {
     }
 
     pub fn set(&self, key: impl Into<String>, value: impl Into<serde_json::Value>) {
-        let key = key.into();
-
-        if let Some(parent) = &self.parent
-            && parent.contains(&key)
-        {
-            parent.set(key, value);
-        } else {
-            let mut entries = self.entries.write().unwrap();
-            entries.insert(key, value.into());
-        }
+        let mut entries = self.entries.write().unwrap();
+        entries.insert(key.into(), value.into());
     }
 
     /// render a template string in the current scope
@@ -138,6 +135,13 @@ impl Scope {
                 entries: std::sync::Arc::new(std::sync::RwLock::new([("this".into(), scalar)].into_iter().collect())),
             })),
         }
+    }
+}
+
+impl From<Scope> for serde_json::Value {
+    fn from(value: Scope) -> Self {
+        let entries = value.entries.read().unwrap();
+        Self::Object(entries.iter().map(|(key, value)| (key.clone(), value.clone())).collect())
     }
 }
 

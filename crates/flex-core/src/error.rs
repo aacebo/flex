@@ -1,4 +1,4 @@
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct CoreError {
     source: Option<Box<dyn std::error::Error>>,
     fields: std::collections::BTreeMap<String, serde_json::Value>,
@@ -20,6 +20,10 @@ impl CoreError {
             fields: Default::default(),
             errors: Default::default(),
         }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.source.is_none() && self.errors.is_empty()
     }
 
     pub fn field(mut self, name: impl std::fmt::Display, value: impl Into<serde_json::Value>) -> Self {

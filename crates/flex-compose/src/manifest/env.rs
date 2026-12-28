@@ -12,6 +12,22 @@ pub enum EnvFile {
     },
 }
 
+impl EnvFile {
+    pub fn path(&self) -> &std::path::PathBuf {
+        match self {
+            Self::String(path) => path,
+            Self::Object { path, required: _ } => path,
+        }
+    }
+
+    pub fn required(&self) -> bool {
+        match self {
+            Self::String(_) => false,
+            Self::Object { path: _, required } => required.unwrap_or_default(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum Env {

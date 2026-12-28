@@ -1,4 +1,5 @@
 mod down;
+mod scope;
 mod up;
 
 use flex_core::Extension;

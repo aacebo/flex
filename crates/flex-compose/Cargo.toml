@@ -14,6 +14,7 @@ workspace = true
 [dependencies]
 flex-core = { workspace = true }
 flex-storage = { workspace = true, features = ["workspace"] }
+flex-schema = { workspace = true }
 
 uuid = { workspace = true }
 time = { workspace = true }
@@ -27,3 +28,5 @@ tokio = { workspace = true, features = ["fs"] }
 minijinja = { workspace = true }
 
 glob = { version = "0.3" }
+dotenvy = { version = "0.15" }
+jsonschema = { version = "0.67" }

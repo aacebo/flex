@@ -1,14 +1,13 @@
 mod env;
 mod project;
 mod resource;
-mod var;
 
 pub use env::*;
 pub use project::*;
 pub use resource::*;
-pub use var::*;
 
 use flex_core::Context;
+use flex_schema::Schema;
 
 use crate::{Merge, Render, ScopeContext};
 
@@ -23,7 +22,7 @@ pub struct Manifest {
 
     #[serde(default)]
     #[serde(skip_serializing_if = "indexmap::IndexMap::is_empty")]
-    pub vars: indexmap::IndexMap<String, Var>,
+    pub vars: indexmap::IndexMap<String, Schema>,
 
     #[serde(default)]
     #[serde(skip_serializing_if = "indexmap::IndexMap::is_empty")]
@@ -48,11 +47,7 @@ impl Merge for Manifest {
         self.include.extend(other.include);
 
         for (name, value) in other.vars {
-            if let Some(v) = self.vars.get_mut(&name) {
-                v.merge(value)?;
-            } else {
-                self.vars.insert(name, value);
-            }
+            self.vars.insert(name, value);
         }
 
         for (name, resource) in other.resources {
@@ -78,8 +73,10 @@ impl Merge for Manifest {
 #[async_trait::async_trait]
 impl Render for Manifest {
     async fn render(&mut self, context: &Context) -> Result<(), Box<dyn std::error::Error>> {
+        let scope = context.try_scope().await?.child("resources")?;
+
         for (key, manifest) in &mut self.resources {
-            let scope = context.try_scope().await?.child(key)?;
+            let scope = scope.child(key)?;
             let context = context.clone().with_ptr(scope.clone());
             manifest.render(&context).await?;
         }

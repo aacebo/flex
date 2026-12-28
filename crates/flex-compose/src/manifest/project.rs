@@ -1,6 +1,6 @@
 use flex_core::Context;
 
-use crate::{Manifest, Render, Scope};
+use crate::{Manifest, Render};
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ProjectManifest {
@@ -14,17 +14,6 @@ pub struct ProjectManifest {
 
     #[serde(flatten)]
     pub properties: Manifest,
-}
-
-impl ProjectManifest {
-    pub fn scope(&self) -> Result<std::sync::Arc<Scope>, Box<dyn std::error::Error>> {
-        Ok(Scope::from_map([
-            ("name".into(), self.name.clone().into()),
-            ("version".into(), self.version.clone().into()),
-            ("resources".into(), serde_json::to_value(self.properties.resources.clone())?),
-        ])
-        .into())
-    }
 }
 
 #[async_trait::async_trait]
