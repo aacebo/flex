@@ -259,7 +259,7 @@ impl AccountStorage {
                 $5
             ) ON CONFLICT (tenant_id, account_id) DO UPDATE SET
                 external_id = $3,
-                properties = $5
+                properties = $4
             RETURNING
                 tenant_id,
                 account_id,

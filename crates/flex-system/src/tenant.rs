@@ -51,7 +51,11 @@ impl TenantStorage {
         .await
     }
 
-    pub async fn get_by_external_id(&self, external_id: &str) -> Result<Option<types::Tenant>, sqlx::Error> {
+    pub async fn get_by_external_id(
+        &self,
+        provider: types::Provider,
+        external_id: &str,
+    ) -> Result<Option<types::Tenant>, sqlx::Error> {
         sqlx::query_as(
             r#"
             SELECT
@@ -64,9 +68,10 @@ impl TenantStorage {
                 created_at,
                 updated_at
             FROM tenants
-            WHERE external_id = $1
+            WHERE provider = $1 AND external_id = $2
             "#,
         )
+        .bind(provider)
         .bind(external_id)
         .fetch_optional(self.pool.as_ref())
         .await
