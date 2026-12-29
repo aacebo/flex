@@ -13,21 +13,6 @@ pub struct AccessToken {
     pub properties: serde_json::Map<String, serde_json::Value>,
 }
 
-impl Eq for AccessToken {}
-
-impl PartialEq for AccessToken {
-    fn eq(&self, other: &Self) -> bool {
-        self.audience == other.audience && other.scopes.iter().all(|scope| self.scopes.contains(scope))
-    }
-}
-
-impl std::hash::Hash for AccessToken {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.audience.hash(state);
-        self.scopes.hash(state);
-    }
-}
-
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(transparent)]
 pub struct TokenMap(std::collections::HashMap<String, AccessToken>);

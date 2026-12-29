@@ -2,12 +2,12 @@ mod application;
 #[cfg(feature = "azure")]
 pub mod azure;
 mod error;
-mod permission;
+mod permissions;
 pub mod token;
 
 pub use application::*;
 pub use error::*;
-pub use permission::*;
+pub use permissions::*;
 
 #[async_trait::async_trait]
 pub trait ApiCredential: std::fmt::Debug + Send + Sync {

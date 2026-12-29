@@ -1,6 +1,7 @@
 use flex_core::{ApiClient, Context, CoreError};
+use flex_identity::azure;
 
-use crate::token;
+use crate::{TeamsApp, model::BotRegistration, token};
 
 #[derive(Debug, Clone)]
 pub struct TeamsClient {
@@ -13,21 +14,11 @@ impl TeamsClient {
     }
 
     pub(crate) async fn with_permissions(context: &Context, permissions: &[&str]) -> Result<Self, CoreError> {
-        let credential = token::credential(
-            context,
-            token::GRAPH,
-            "https://graph.microsoft.com/.default",
-            permissions,
-            &[],
-        )
-        .await?;
+        let scope = format!("{}/.default", azure::GRAPH.uri);
+        let credential = token::credential(context, azure::GRAPH.uri, &scope, permissions, &[]).await?;
 
         Ok(Self {
-            client: ApiClient::new(
-                credential.clone(),
-                "https://graph.microsoft.com/v1.0/",
-                "https://graph.microsoft.com/.default",
-            )?,
+            client: ApiClient::new(credential.clone(), &format!("{}/v1.0/", azure::GRAPH.uri), &scope)?,
         })
     }
 
@@ -48,8 +39,8 @@ impl TeamsClient {
             .send(reqwest::Method::POST, url, Some(("application/zip", package)))
             .await
             .map_err(|err| err.to_string());
-        let response = response.map_err(CoreError::from_message)?;
 
+        let response = response.map_err(CoreError::from_message)?;
         response.json().await.map_err(CoreError::from_error)
     }
 
@@ -68,24 +59,6 @@ impl TeamsClient {
     }
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TeamsApp {
-    pub id: String,
-
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub external_id: Option<String>,
-
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub display_name: Option<String>,
-
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub distribution_method: Option<String>,
-
-    #[serde(flatten)]
-    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
-}
-
 #[derive(Debug, Clone)]
 pub(crate) struct TeamsPortalClient {
     client: ApiClient,
@@ -93,11 +66,10 @@ pub(crate) struct TeamsPortalClient {
 
 impl TeamsPortalClient {
     pub(crate) async fn new(context: &Context) -> Result<Self, CoreError> {
-        let resource = "https://dev.teams.microsoft.com";
-        let scope = "https://dev.teams.microsoft.com/AppDefinitions.ReadWrite";
-        let credential = token::credential(context, resource, scope, &["AppDefinitions.ReadWrite"], &[]).await?;
-        let client = ApiClient::new(credential, "https://dev.teams.microsoft.com/cosmicprodamer/v1.0/", scope)?;
-
+        let resource = azure::TEAMS_DEVELOPER_PORTAL.uri;
+        let scope = format!("{resource}/AppDefinitions.ReadWrite");
+        let credential = token::credential(context, resource, &scope, &["AppDefinitions.ReadWrite"], &[]).await?;
+        let client = ApiClient::new(credential, &format!("{resource}/cosmicprodamer/v1.0/"), &scope)?;
         Ok(Self { client })
     }
 
@@ -109,8 +81,8 @@ impl TeamsPortalClient {
             .request(reqwest::Method::POST, url, Some(body))
             .await
             .map_err(|err| err.to_string());
-        let response = response.map_err(CoreError::from_message)?;
 
+        let response = response.map_err(CoreError::from_message)?;
         response.json().await.map_err(CoreError::from_error)
     }
 
@@ -121,8 +93,8 @@ impl TeamsPortalClient {
             .request(reqwest::Method::GET, url, None)
             .await
             .map_err(|err| err.to_string());
-        let response = response.map_err(CoreError::from_message)?;
 
+        let response = response.map_err(CoreError::from_message)?;
         response.json().await.map_err(CoreError::from_error)
     }
 
@@ -134,34 +106,16 @@ impl TeamsPortalClient {
             .request(reqwest::Method::PUT, url, Some(body))
             .await
             .map_err(|err| err.to_string());
-        let response = response.map_err(CoreError::from_message)?;
 
+        let response = response.map_err(CoreError::from_message)?;
         response.json().await.map_err(CoreError::from_error)
     }
 
     pub(crate) async fn delete_bot(&self, id: &str) -> Result<(), CoreError> {
         let url = self.client.url(&["botregistrations", id])?;
         self.client.request(reqwest::Method::DELETE, url, None).await?;
-
         Ok(())
     }
-}
-
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct BotRegistration {
-    pub bot_id: String,
-    pub name: String,
-    pub messaging_endpoint: String,
-    pub calling_endpoint: Option<String>,
-    pub description: String,
-    pub configured_channels: Vec<String>,
-
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub is_single_tenant: Option<bool>,
-
-    #[serde(flatten)]
-    pub extra: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 #[cfg(test)]

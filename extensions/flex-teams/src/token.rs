@@ -1,7 +1,5 @@
 use flex_core::{AccountContext, Context, CoreError};
-
-pub(crate) const GRAPH: &str = "https://graph.microsoft.com";
-const GRAPH_ID: &str = "00000003-0000-0000-c000-000000000000";
+use flex_identity::azure::GRAPH;
 
 pub(crate) async fn credential(
     context: &Context,
@@ -17,7 +15,7 @@ pub(crate) async fn credential(
         .into_iter()
         .filter(|token| {
             let audience = token.audience.trim_end_matches('/');
-            let matches_resource = audience == resource.trim_end_matches('/') || (resource == GRAPH && audience == GRAPH_ID);
+            let matches_resource = audience == resource.trim_end_matches('/') || (resource == GRAPH.uri && audience == GRAPH.id);
             let has_permission = |permission: &&str| {
                 token.scopes.iter().any(|scope| {
                     scope == *permission
@@ -93,18 +91,24 @@ mod tests {
         block_on(async {
             let expires = time::OffsetDateTime::now_utc() + time::Duration::hours(1);
             let context = context(vec![
-                token(GRAPH_ID, &["AgentRegistration.ReadWrite.All"], "graph", Some(expires)),
+                token(GRAPH.id, &["AgentRegistration.ReadWrite.All"], "graph", Some(expires)),
                 token("gateway", &[], "gateway", Some(expires)),
             ]);
-            let graph = credential(&context, GRAPH, "graph/.default", &["AgentRegistration.ReadWrite.All"], &[])
-                .await
-                .unwrap();
+            let graph = credential(
+                &context,
+                GRAPH.uri,
+                "graph/.default",
+                &["AgentRegistration.ReadWrite.All"],
+                &[],
+            )
+            .await
+            .unwrap();
             let gateway = credential(&context, "gateway", "gateway/.default", &[], &[]).await.unwrap();
 
             assert_eq!(graph.token(&["graph/.default"]).await.unwrap(), "graph");
             assert_eq!(gateway.token(&["gateway/.default"]).await.unwrap(), "gateway");
             assert!(
-                credential(&context, GRAPH, "graph/.default", &["Other.Permission"], &[])
+                credential(&context, GRAPH.uri, "graph/.default", &["Other.Permission"], &[])
                     .await
                     .is_err()
             );
@@ -129,28 +133,37 @@ mod tests {
     fn requires_every_additional_permission() {
         block_on(async {
             let expires = time::OffsetDateTime::now_utc() + time::Duration::hours(1);
-            let account = context(vec![token(GRAPH, &["Write", "Read", "Enable"], "complete", Some(expires))]);
+            let account = context(vec![token(
+                GRAPH.uri,
+                &["Write", "Read", "Enable"],
+                "complete",
+                Some(expires),
+            )]);
 
             assert!(
-                credential(&account, GRAPH, "graph/.default", &["Write"], &["Read", "Enable"])
+                credential(&account, GRAPH.uri, "graph/.default", &["Write"], &["Read", "Enable"])
                     .await
                     .is_ok()
             );
             assert!(
-                credential(&account, GRAPH, "graph/.default", &["Write"], &["Read", "Missing"])
+                credential(&account, GRAPH.uri, "graph/.default", &["Write"], &["Read", "Missing"])
                     .await
                     .is_err()
             );
 
-            let context = context(vec![token(GRAPH, &["Write"], "no-expiry", None)]);
-            assert!(credential(&context, GRAPH, "graph/.default", &["Write"], &[]).await.is_ok());
+            let context = context(vec![token(GRAPH.uri, &["Write"], "no-expiry", None)]);
+            assert!(
+                credential(&context, GRAPH.uri, "graph/.default", &["Write"], &[])
+                    .await
+                    .is_ok()
+            );
         });
     }
 
     #[test]
     fn rejects_wrong_audiences() {
         block_on(async {
-            let context = context(vec![token(GRAPH, &["Read"], "graph", None)]);
+            let context = context(vec![token(GRAPH.uri, &["Read"], "graph", None)]);
 
             assert!(credential(&context, "gateway", "gateway/.default", &[], &[]).await.is_err());
         });

@@ -1,4 +1,4 @@
-use flex_identity::PermissionSet;
+use flex_identity::Permissions;
 
 /// ## Entra Agent User
 /// [Documentation](https://learn.microsoft.com/en-us/graph/api/resources/agentuser?view=graph-rest-1.0)
@@ -38,7 +38,7 @@ pub struct EntraAgentUser {
 
     #[serde(default)]
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    pub permissions: std::collections::BTreeMap<String, PermissionSet>,
+    pub permissions: std::collections::BTreeMap<String, Permissions>,
 
     #[serde(flatten)]
     pub extra: std::collections::BTreeMap<String, serde_json::Value>,
