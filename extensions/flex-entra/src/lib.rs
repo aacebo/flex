@@ -6,7 +6,7 @@ pub use client::*;
 pub use resource::*;
 
 use flex_core::{Context, CoreError, Extension, ResourceExtension, ResourceRequest, ResourceResponse};
-use flex_identity::Permissions;
+use flex_identity::PermissionSet;
 
 pub struct EntraExtension;
 
@@ -23,8 +23,8 @@ impl Extension for EntraExtension {
         "Microsoft’s identity and access product family."
     }
 
-    fn permissions(&self) -> Permissions {
-        Permissions::new().user(
+    fn permissions(&self) -> PermissionSet {
+        PermissionSet::new().user(
             token::GRAPH,
             [
                 "Application.ReadWrite.All",
@@ -112,7 +112,7 @@ async fn sponsors(context: &Context, values: &[String]) -> Result<Vec<String>, C
     Ok(bind_users(&[id.to_string()]))
 }
 
-fn unsupported_config(permissions: &std::collections::BTreeMap<String, Permissions>, tags: bool) -> Result<(), CoreError> {
+fn unsupported_config(permissions: &std::collections::BTreeMap<String, PermissionSet>, tags: bool) -> Result<(), CoreError> {
     if !permissions.is_empty() || tags {
         return Err(CoreError::from_message(
             "Entra resource permissions and tags are not yet supported",

@@ -1,4 +1,4 @@
-use crate::Permissions;
+use flex_identity::PermissionSet;
 
 /// ## Entra Agent Identity Blueprint
 /// [Documentation](https://learn.microsoft.com/en-us/graph/api/resources/agentidentityblueprint?view=graph-rest-1.0)
@@ -26,7 +26,7 @@ pub struct EntraAgentIdentityBlueprint {
 
     #[serde(default)]
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    pub permissions: std::collections::BTreeMap<String, Permissions>,
+    pub permissions: std::collections::BTreeMap<String, PermissionSet>,
 
     #[serde(default)]
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]

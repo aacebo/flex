@@ -15,7 +15,7 @@ pub trait Extension: std::any::Any + Send + Sync {
     fn name(&self) -> &'static str;
     fn display_name(&self) -> &'static str;
     fn description(&self) -> &'static str;
-    fn permissions(&self) -> flex_identity::Permissions {
+    fn permissions(&self) -> flex_identity::PermissionSet {
         Default::default()
     }
 

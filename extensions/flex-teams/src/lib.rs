@@ -7,7 +7,7 @@ pub use client::*;
 pub use resource::*;
 
 use flex_core::{Context, CoreError, Extension, ResourceExtension, ResourceRequest, ResourceResponse};
-use flex_identity::Permissions;
+use flex_identity::PermissionSet;
 
 pub struct TeamsExtension;
 
@@ -24,8 +24,8 @@ impl Extension for TeamsExtension {
         "Microsoft’s collaboration platform."
     }
 
-    fn permissions(&self) -> Permissions {
-        Permissions::new()
+    fn permissions(&self) -> PermissionSet {
+        PermissionSet::new()
             .user(token::GRAPH, ["AppCatalog.ReadWrite.All"])
             .user("https://dev.teams.microsoft.com", ["AppDefinitions.ReadWrite"])
     }

@@ -6,7 +6,7 @@ pub use client::*;
 pub use resource::*;
 
 use flex_core::{Context, CoreError, Extension, ResourceExtension, ResourceRequest, ResourceResponse};
-use flex_identity::Permissions;
+use flex_identity::PermissionSet;
 
 pub struct A365Extension;
 
@@ -23,8 +23,8 @@ impl Extension for A365Extension {
         "Microsoft’s platform for managing and governing AI agents."
     }
 
-    fn permissions(&self) -> Permissions {
-        Permissions::new()
+    fn permissions(&self) -> PermissionSet {
+        PermissionSet::new()
             .user("ea9ffc3e-8a23-4a7d-836d-234d7c7565c1", Vec::<String>::new())
             .user("https://dev.teams.microsoft.com", ["AppDefinitions.ReadWrite"])
             .user(

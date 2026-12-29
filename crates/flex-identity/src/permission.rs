@@ -1,54 +1,56 @@
-#[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Permission {
-    /// ex. `00000003-0000-0000-c000-000000000000`
-    pub id: String,
-
-    /// ex. `https://graph.microsoft.com`
-    pub name: String,
-
-    /// ex. `["AppCatalog.ReadWrite.All"]`
-    pub scopes: std::collections::BTreeSet<String>,
+    pub resource: String,
+    pub scopes: std::collections::HashSet<String>,
 }
 
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
-pub struct Permissions {
-    pub application: std::collections::BTreeSet<Permission>,
-    pub delegated: std::collections::BTreeSet<Permission>,
+pub struct PermissionSet {
+    pub application: Vec<Permission>,
+    pub delegated: Vec<Permission>,
 }
 
-impl Permissions {
+impl PermissionSet {
     pub fn new() -> Self {
         Self::default()
     }
 
-    pub fn app(
-        mut self,
-        id: impl Into<String>,
-        name: impl Into<String>,
-        scopes: impl IntoIterator<Item = impl Into<String>>,
-    ) -> Self {
-        let id = id.into();
+    pub fn is_empty(&self) -> bool {
+        self.application.is_empty() && self.delegated.is_empty()
+    }
 
-        self.application.insert(Permission {
-            id,
-            name: name.into(),
-            scopes: scopes.into_iter().map(Into::into).collect(),
-        });
+    pub fn len(&self) -> usize {
+        self.application.len() + self.delegated.len()
+    }
+
+    pub fn app(mut self, resource: impl Into<String>, scopes: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        let resource = resource.into();
+        let scopes = scopes.into_iter().map(Into::into);
+
+        if let Some(existing) = self.application.iter_mut().find(|a| a.resource == resource) {
+            existing.scopes.extend(scopes);
+        } else {
+            self.application.push(Permission {
+                resource,
+                scopes: scopes.collect(),
+            });
+        }
 
         self
     }
 
-    pub fn user(
-        mut self,
-        id: impl Into<String>,
-        name: impl Into<String>,
-        scopes: impl IntoIterator<Item = impl Into<String>>,
-    ) -> Self {
-        self.delegated.insert(Permission {
-            id: id.into(),
-            name: name.into(),
-            scopes: scopes.into_iter().map(Into::into).collect(),
-        });
+    pub fn user(mut self, resource: impl Into<String>, scopes: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        let resource = resource.into();
+        let scopes = scopes.into_iter().map(Into::into);
+
+        if let Some(existing) = self.delegated.iter_mut().find(|a| a.resource == resource) {
+            existing.scopes.extend(scopes);
+        } else {
+            self.delegated.push(Permission {
+                resource,
+                scopes: scopes.collect(),
+            });
+        }
 
         self
     }
